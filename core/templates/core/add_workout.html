@@ -1,19 +1,25 @@
+
 {% extends "core/base.html" %}
+{% load static %}
 
 {% block content %}
 <div class="container mt-5">
     <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
+        <div class="col-lg-10">
             <div class="card shadow-sm">
                 <div class="card-body p-4">
+
                     <h2 class="mb-4">Dodaj nowy trening</h2>
 
-                    <form method="POST">
+                    <form method="POST" id="workout-form">
                         {% csrf_token %}
+
+                        <h4 class="mb-3">Informacje o treningu</h4>
 
                         {% for field in form %}
                             <div class="mb-3">
-                                <label for="{{ field.id_for_label }}" class="form-label">
+                                <label for="{{ field.id_for_label }}"
+                                       class="form-label">
                                     {{ field.label }}
                                 </label>
 
@@ -27,19 +33,59 @@
                             </div>
                         {% endfor %}
 
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4>Ćwiczenia</h4>
+
+                            <button type="button"
+                                    class="btn btn-success"
+                                    id="add-exercise">
+                                + Dodaj ćwiczenie
+                            </button>
+                        </div>
+
+                        <div id="exercises-container">
+                            <!-- Tutaj JavaScript doda ćwiczenia -->
+                        </div>
+
+                        <template id="exercise-options-template">
+                            {% for exercise in available_exercises %}
+                                <option
+                                    value="{{ exercise.id }}"
+                                    data-category="{{ exercise.category_id }}">
+                                    {{ exercise.name }}
+                                </option>
+                            {% endfor %}
+                        </template>
+
+                        <template id="category-options-template">
+                            {% for category in available_exercises %}
+                                {% ifchanged category.category_id %}
+                                    <option value="{{ category.category_id }}">
+                                        {{ category.category.name }}
+                                    </option>
+                                {% endifchanged %}
+                            {% endfor %}
+                        </template>
+
                         <div class="d-flex gap-2 mt-4">
                             <button type="submit" class="btn btn-primary">
                                 Zapisz trening
                             </button>
 
-                            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">
+                            <a href="{% url 'dashboard' %}"
+                               class="btn btn-outline-secondary">
                                 Anuluj
                             </a>
                         </div>
+
                     </form>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<script src="{% static 'core/js/workout_form.js' %}"></script>
 {% endblock %}

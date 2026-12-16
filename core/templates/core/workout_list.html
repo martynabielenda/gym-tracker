@@ -1,3 +1,4 @@
+
 {% extends "core/base.html" %}
 
 {% block title %}Moje treningi | Gym Tracker{% endblock %}
@@ -25,7 +26,12 @@
                     <div class="card border-0 shadow-sm h-100">
                         <div class="card-body p-4">
 
-                            <h5 class="fw-bold">{{ workout.name }}</h5>
+                            <h5 class="fw-bold">
+                                <a href="{% url 'workout_detail' workout.id %}"
+                                   class="text-decoration-none text-dark">
+                                    {{ workout.name }}
+                                </a>
+                            </h5>
 
                             <p class="text-secondary mb-2">
                                 <strong>Data:</strong>
@@ -44,6 +50,11 @@
                             {% endif %}
 
                             <div class="mt-3 d-flex gap-2">
+
+                                <a href="{% url 'workout_detail' workout.id %}"
+                                   class="btn btn-outline-secondary btn-sm">
+                                    Szczegóły
+                                </a>
 
                                 <a href="{% url 'edit_workout' workout.id %}"
                                    class="btn btn-outline-primary btn-sm">
