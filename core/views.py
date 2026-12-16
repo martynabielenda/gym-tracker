@@ -1,5 +1,8 @@
 
 import re
+import calendar
+from collections import Counter
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.shortcuts import render, redirect, get_object_or_404
@@ -7,14 +10,170 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db import models, transaction
+from django.db.models import Count
+from django.utils import timezone
 
 from core.models import Workout, Exercise, WorkoutExercise, ExerciseSet
 from core.forms import WorkoutForm, ExerciseForm
 
 
+def subtract_months(original_date, months):
+    month_index = original_date.year * 12 + original_date.month - 1 - months
+    year, month_index = divmod(month_index, 12)
+    month = month_index + 1
+    day = min(original_date.day, calendar.monthrange(year, month)[1])
+
+    return date(year, month, day)
+
+
 @login_required
 def dashboard(request):
-    return render(request, "core/dashboard.html")
+    today = timezone.localdate()
+
+    period = request.GET.get("period", "6months")
+
+    allowed_periods = [
+        "week",
+        "month",
+        "6months",
+        "year",
+        "all",
+        "custom",
+    ]
+
+    if period not in allowed_periods:
+        period = "6months"
+
+    user_workouts = Workout.objects.filter(user=request.user)
+
+    custom_error = ""
+
+    if period == "week":
+        start_date = today - timedelta(days=6)
+        end_date = today
+
+    elif period == "month":
+        start_date = subtract_months(today, 1)
+        end_date = today
+
+    elif period == "6months":
+        start_date = subtract_months(today, 6)
+        end_date = today
+
+    elif period == "year":
+        start_date = subtract_months(today, 12)
+        end_date = today
+
+    elif period == "all":
+        first_workout = user_workouts.order_by("workout_date").first()
+        start_date = first_workout.workout_date if first_workout else today
+        end_date = today
+
+    else:
+        try:
+            start_date = date.fromisoformat(request.GET.get("start_date", ""))
+            end_date = date.fromisoformat(request.GET.get("end_date", ""))
+
+            if start_date > end_date:
+                raise ValueError
+
+        except (ValueError, TypeError):
+            period = "custom"
+            start_date = subtract_months(today, 1)
+            end_date = today
+            custom_error = "Wybierz prawidłowy zakres dat."
+
+    workouts = user_workouts.filter(
+        workout_date__range=(start_date, end_date)
+    )
+
+    total_workouts = workouts.count()
+
+    total_duration = workouts.aggregate(
+        total=models.Sum("duration")
+    )["total"] or 0
+
+    total_duration_hours = total_duration // 60
+    total_duration_minutes = total_duration % 60
+
+    last_workout = workouts.order_by(
+        "-workout_date", "-id"
+    ).first()
+
+    total_sets = ExerciseSet.objects.filter(
+        workout_exercise__workout__user=request.user,
+        workout_exercise__workout__workout_date__range=(
+            start_date,
+            end_date
+        )
+    ).count()
+
+    workout_dates = workouts.values_list("workout_date", flat=True)
+    workout_counts = Counter(workout_dates)
+
+    labels = []
+    chart_values = []
+
+    number_of_days = (end_date - start_date).days
+
+    if number_of_days <= 31:
+        current_date = start_date
+
+        while current_date <= end_date:
+            labels.append(current_date.strftime("%d.%m"))
+            chart_values.append(workout_counts.get(current_date, 0))
+            current_date += timedelta(days=1)
+
+        chart_title = "Liczba treningów w poszczególnych dniach"
+
+    else:
+        current_month = date(start_date.year, start_date.month, 1)
+        last_month = date(end_date.year, end_date.month, 1)
+
+        while current_month <= last_month:
+            labels.append(current_month.strftime("%m.%Y"))
+
+            monthly_count = sum(
+                count
+                for workout_date, count in workout_counts.items()
+                if (
+                    workout_date.year == current_month.year
+                    and workout_date.month == current_month.month
+                )
+            )
+
+            chart_values.append(monthly_count)
+
+            next_month_year = current_month.year + (
+                1 if current_month.month == 12 else 0
+            )
+            next_month_number = (
+                1 if current_month.month == 12
+                else current_month.month + 1
+            )
+
+            current_month = date(
+                next_month_year,
+                next_month_number,
+                1
+            )
+
+        chart_title = "Liczba treningów w poszczególnych miesiącach"
+
+    return render(request, "core/dashboard.html", {
+        "total_workouts": total_workouts,
+        "total_duration_hours": total_duration_hours,
+        "total_duration_minutes": total_duration_minutes,
+        "last_workout": last_workout,
+        "total_sets": total_sets,
+        "selected_period": period,
+        "start_date": start_date.isoformat(),
+        "end_date": end_date.isoformat(),
+        "custom_error": custom_error,
+        "chart_labels": labels,
+        "chart_values": chart_values,
+        "chart_title": chart_title,
+    })
 
 
 def home(request):
