@@ -9,6 +9,16 @@ urlpatterns = [
     path("", views.home, name="home"),
 
     path("dashboard/", views.dashboard, name="dashboard"),
+    
+    path("workouts/", views.workout_list, name="workout_list"),
+    
+    path("workouts/add/", views.add_workout, name="add_workout"),
+    
+    path(
+    "workouts/<int:workout_id>/edit/", views.edit_workout, name="edit_workout"),
+    
+    path(
+    "workouts/<int:workout_id>/delete/", views.delete_workout, name="delete_workout"),
 
     path("register/", views.register, name="register"),
 
