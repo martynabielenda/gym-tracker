@@ -1,0 +1,140 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}{{ workout.name }} | Gym Tracker{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold">{{ workout.name }}</h1>
+            <p class="text-secondary mb-0">
+                Szczegóły treningu
+            </p>
+        </div>
+
+        <a href="{% url 'workout_list' %}"
+           class="btn btn-outline-secondary">
+            Wróć do treningów
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <div class="text-secondary small">Data treningu</div>
+                    <div class="fw-bold">
+                        {{ workout.workout_date|date:"d.m.Y" }}
+                    </div>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <div class="text-secondary small">Czas trwania</div>
+                    <div class="fw-bold">
+                        {{ workout.duration }} min
+                    </div>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <div class="text-secondary small">Liczba ćwiczeń</div>
+                    <div class="fw-bold">
+                        {{ workout.workout_exercises.count }}
+                    </div>
+                </div>
+            </div>
+
+            {% if workout.notes %}
+                <hr>
+                <h6 class="fw-bold">Notatki do treningu</h6>
+                <p class="mb-0">{{ workout.notes }}</p>
+            {% endif %}
+
+        </div>
+    </div>
+
+    <h3 class="fw-bold mb-3">Ćwiczenia</h3>
+
+    {% for workout_exercise in workout.workout_exercises.all %}
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-body p-4">
+
+                <h5 class="fw-bold mb-1">
+                    {{ forloop.counter }}. {{ workout_exercise.exercise.name }}
+                </h5>
+
+                <p class="text-secondary small mb-3">
+                    Kategoria: {{ workout_exercise.exercise.category.name }}
+                </p>
+
+                {% if workout_exercise.notes %}
+                    <div class="mb-3">
+                        <strong>Notatki:</strong>
+                        {{ workout_exercise.notes }}
+                    </div>
+                {% endif %}
+
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle">
+                        <thead>
+                            <tr>
+                                <th>Seria</th>
+                                <th>Powtórzenia</th>
+                                <th>Ciężar</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for set in workout_exercise.sets.all %}
+                                <tr>
+                                    <td>{{ set.set_number }}</td>
+                                    <td>{{ set.repetitions }}</td>
+                                    <td>
+                                        {% if set.no_additional_weight %}
+                                            Bez dodatkowego ciężaru
+                                        {% elif set.weight != None %}
+                                            {{ set.weight }} kg
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="3" class="text-secondary">
+                                        Brak zapisanych serii.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+
+    {% empty %}
+
+        <div class="alert alert-info">
+            Ten trening nie zawiera jeszcze żadnych ćwiczeń.
+        </div>
+
+    {% endfor %}
+
+    <div class="d-flex gap-2 mb-5">
+        <a href="{% url 'edit_workout' workout.id %}"
+           class="btn btn-primary">
+            Edytuj trening
+        </a>
+
+        <a href="{% url 'workout_list' %}"
+           class="btn btn-outline-secondary">
+            Wróć do listy
+        </a>
+    </div>
+
+</div>
+{% endblock %}

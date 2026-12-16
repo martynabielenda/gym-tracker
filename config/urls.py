@@ -12,6 +12,8 @@ urlpatterns = [
     
     path("workouts/", views.workout_list, name="workout_list"),
     
+    path("workouts/<int:workout_id>/", views.workout_detail, name="workout_detail"),
+    
     path("workouts/add/", views.add_workout, name="add_workout"),
     
     path(
@@ -19,6 +21,14 @@ urlpatterns = [
     
     path(
     "workouts/<int:workout_id>/delete/", views.delete_workout, name="delete_workout"),
+    
+    path("exercises/", views.exercise_list, name="exercise_list"),
+
+    path("exercises/add/", views.add_exercise, name="add_exercise"),
+
+    path("exercises/<int:exercise_id>/edit/", views.edit_exercise, name="edit_exercise"),
+
+    path("exercises/<int:exercise_id>/delete/", views.delete_exercise, name="delete_exercise"),
 
     path("register/", views.register, name="register"),
 
