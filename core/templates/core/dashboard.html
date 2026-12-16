@@ -1,59 +1,191 @@
+
 {% extends "core/base.html" %}
 
 {% block title %}Mój panel | Gym Tracker{% endblock %}
 
 {% block content %}
 
-<!-- Nagłówek dashboardu -->
 <div class="mb-4">
     <h1 class="fw-bold">Witaj, {{ user.username }}!</h1>
-    <a href="{% url 'add_workout' %}" class="btn btn-primary mb-4">
-    <i class="bi bi-plus-circle"></i> Dodaj trening
+
+    <a href="{% url 'add_workout' %}" class="btn btn-primary mb-3">
+        <i class="bi bi-plus-circle"></i> Dodaj trening
     </a>
+
     <p class="text-secondary">
         Zarządzaj swoimi treningami i monitoruj swoje postępy.
     </p>
 </div>
 
-<!-- Karty statystyk -->
+<!-- Wybór okresu -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h5 class="fw-bold mb-3">Okres statystyk</h5>
+
+        <form method="get" id="period-form">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+
+                <button type="submit" name="period" value="week"
+                        class="btn {% if selected_period == 'week' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    Ostatni tydzień
+                </button>
+
+                <button type="submit" name="period" value="month"
+                        class="btn {% if selected_period == 'month' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    1 miesiąc
+                </button>
+
+                <button type="submit" name="period" value="6months"
+                        class="btn {% if selected_period == '6months' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    6 miesięcy
+                </button>
+
+                <button type="submit" name="period" value="year"
+                        class="btn {% if selected_period == 'year' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    1 rok
+                </button>
+
+                <button type="submit" name="period" value="all"
+                        class="btn {% if selected_period == 'all' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    Od początku
+                </button>
+
+                <button type="button" id="custom-period-button"
+                        class="btn {% if selected_period == 'custom' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    Custom
+                </button>
+
+            </div>
+
+            <div id="custom-date-fields"
+                 class="{% if selected_period != 'custom' %}d-none{% endif %}">
+
+                <input type="hidden" name="period" value="custom">
+
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-4">
+                        <label for="start_date" class="form-label">
+                            Data początkowa
+                        </label>
+
+                        <input type="date"
+                               class="form-control"
+                               id="start_date"
+                               name="start_date"
+                               value="{{ start_date }}"
+                               required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="end_date" class="form-label">
+                            Data końcowa
+                        </label>
+
+                        <input type="date"
+                               class="form-control"
+                               id="end_date"
+                               name="end_date"
+                               value="{{ end_date }}"
+                               required>
+                    </div>
+
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100">
+                            Zastosuj zakres
+                        </button>
+                    </div>
+
+                </div>
+
+                {% if custom_error %}
+                    <div class="alert alert-danger mt-3 mb-0">
+                        {{ custom_error }}
+                    </div>
+                {% endif %}
+
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Statystyki -->
 <div class="row g-4 mb-4">
 
-    <div class="col-md-4">
+    <div class="col-md-6 col-lg-3">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body p-4">
                 <h6 class="text-secondary">Liczba treningów</h6>
-                <h2 class="fw-bold mb-0">0</h2>
+                <h2 class="fw-bold mb-0">{{ total_workouts }}</h2>
                 <small class="text-secondary">
-                    Wszystkie zapisane treningi
+                    W wybranym okresie
                 </small>
             </div>
         </div>
     </div>
 
-    <div class="col-md-4">
+    <div class="col-md-6 col-lg-3">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body p-4">
                 <h6 class="text-secondary">Łączny czas treningów</h6>
-                <h2 class="fw-bold mb-0">0 h</h2>
+
+                <h2 class="fw-bold mb-0">
+                    {{ total_duration_hours }} h
+                    {% if total_duration_minutes > 0 %}
+                        {{ total_duration_minutes }} min
+                    {% endif %}
+                </h2>
+
                 <small class="text-secondary">
-                    Czas poświęcony na aktywność
+                    W wybranym okresie
                 </small>
             </div>
         </div>
     </div>
 
-    <div class="col-md-4">
+    <div class="col-md-6 col-lg-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <h6 class="text-secondary">Liczba wykonanych serii</h6>
+                <h2 class="fw-bold mb-0">{{ total_sets }}</h2>
+                <small class="text-secondary">
+                    W wybranym okresie
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body p-4">
                 <h6 class="text-secondary">Ostatni trening</h6>
-                <h2 class="fw-bold mb-0">—</h2>
+
+                <h2 class="fw-bold mb-0">
+                    {% if last_workout %}
+                        {{ last_workout.workout_date|date:"d.m.Y" }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </h2>
+
                 <small class="text-secondary">
-                    Data ostatniego treningu
+                    W wybranym okresie
                 </small>
             </div>
         </div>
     </div>
 
+</div>
+
+<!-- Wykres -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h4 class="fw-bold mb-3">{{ chart_title }}</h4>
+
+        <div style="position: relative; height: 350px;">
+            <canvas id="workoutChart"></canvas>
+        </div>
+    </div>
 </div>
 
 <!-- Główne funkcjonalności -->
@@ -62,52 +194,139 @@
 <div class="row g-4">
 
     <div class="col-md-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body p-4">
-                <h5 class="fw-bold">Moje treningi</h5>
-                <p class="text-secondary">
-                    Przeglądaj historię swoich treningów,
-                    sprawdzaj szczegóły i zarządzaj zapisanymi sesjami.
-                </p>
+        <a href="{% url 'workout_list' %}"
+           class="text-decoration-none text-dark">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold">Moje treningi</h5>
+                    <p class="text-secondary mb-0">
+                        Przeglądaj historię swoich treningów,
+                        sprawdzaj szczegóły i zarządzaj zapisanymi sesjami.
+                    </p>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-md-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body p-4">
-                <h5 class="fw-bold">Baza ćwiczeń</h5>
-                <p class="text-secondary">
-                    Przeglądaj dostępne ćwiczenia i ich kategorie.
-                </p>
+        <a href="{% url 'exercise_list' %}"
+           class="text-decoration-none text-dark">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold">Baza ćwiczeń</h5>
+                    <p class="text-secondary mb-0">
+                        Przeglądaj dostępne ćwiczenia i ich kategorie.
+                    </p>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-md-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body p-4">
-                <h5 class="fw-bold">Dodaj trening</h5>
-                <p class="text-secondary">
-                    Zapisuj nowe treningi, czas ich trwania
-                    i wykonane ćwiczenia.
-                </p>
+        <a href="{% url 'add_workout' %}"
+           class="text-decoration-none text-dark">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold">Dodaj trening</h5>
+                    <p class="text-secondary mb-0">
+                        Zapisuj nowe treningi, czas ich trwania
+                        i wykonane ćwiczenia.
+                    </p>
+                </div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-md-6">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body p-4">
                 <h5 class="fw-bold">Moje postępy</h5>
-                <p class="text-secondary">
+                <p class="text-secondary mb-0">
                     Analizuj swoje wyniki i obserwuj zmiany
                     w osiąganych rezultatach.
                 </p>
+                <small class="text-secondary">
+                    Więcej statystyk i wykresów dodamy w kolejnym etapie.
+                </small>
             </div>
         </div>
     </div>
 
 </div>
+
+{% endblock %}
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_values|json_script:"chart-values" }}
+
+<script>
+    const customButton = document.getElementById("custom-period-button");
+    const customFields = document.getElementById("custom-date-fields");
+
+    customButton.addEventListener("click", function () {
+        customFields.classList.toggle("d-none");
+    });
+
+    const labels = JSON.parse(
+        document.getElementById("chart-labels").textContent
+    );
+
+    const values = JSON.parse(
+        document.getElementById("chart-values").textContent
+    );
+
+    const chartContext = document.getElementById("workoutChart");
+
+    new Chart(chartContext, {
+        type: "line",
+
+        data: {
+            labels: labels,
+
+            datasets: [{
+                label: "Liczba treningów",
+                data: values,
+                borderWidth: 3,
+                tension: 0.3,
+                fill: true
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    },
+                    title: {
+                        display: true,
+                        text: "Liczba treningów"
+                    }
+                },
+
+                x: {
+                    title: {
+                        display: true,
+                        text: "Data"
+                    }
+                }
+            },
+
+            plugins: {
+                legend: {
+                    display: true
+                }
+            }
+        }
+    });
+</script>
 
 {% endblock %}
