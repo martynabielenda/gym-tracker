@@ -52,7 +52,7 @@
 
                 <button type="button" id="custom-period-button"
                         class="btn {% if selected_period == 'custom' %}btn-primary{% else %}btn-outline-primary{% endif %}">
-                    Custom
+                    Własny zakres
                 </button>
 
             </div>
@@ -117,9 +117,7 @@
             <div class="card-body p-4">
                 <h6 class="text-secondary">Liczba treningów</h6>
                 <h2 class="fw-bold mb-0">{{ total_workouts }}</h2>
-                <small class="text-secondary">
-                    W wybranym okresie
-                </small>
+                <small class="text-secondary">W wybranym okresie</small>
             </div>
         </div>
     </div>
@@ -136,9 +134,7 @@
                     {% endif %}
                 </h2>
 
-                <small class="text-secondary">
-                    W wybranym okresie
-                </small>
+                <small class="text-secondary">W wybranym okresie</small>
             </div>
         </div>
     </div>
@@ -148,9 +144,7 @@
             <div class="card-body p-4">
                 <h6 class="text-secondary">Liczba wykonanych serii</h6>
                 <h2 class="fw-bold mb-0">{{ total_sets }}</h2>
-                <small class="text-secondary">
-                    W wybranym okresie
-                </small>
+                <small class="text-secondary">W wybranym okresie</small>
             </div>
         </div>
     </div>
@@ -168,16 +162,14 @@
                     {% endif %}
                 </h2>
 
-                <small class="text-secondary">
-                    W wybranym okresie
-                </small>
+                <small class="text-secondary">W wybranym okresie</small>
             </div>
         </div>
     </div>
 
 </div>
 
-<!-- Wykres -->
+<!-- Wykres aktywności -->
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-body p-4">
         <h4 class="fw-bold mb-3">{{ chart_title }}</h4>
@@ -185,6 +177,167 @@
         <div style="position: relative; height: 350px;">
             <canvas id="workoutChart"></canvas>
         </div>
+    </div>
+</div>
+
+<!-- Progres wybranego ćwiczenia -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+
+        <div class="mb-4">
+            <h4 class="fw-bold mb-2">Progres w wybranym ćwiczeniu</h4>
+            <p class="text-secondary mb-0">
+                Sprawdzaj swoje rekordy, liczbę powtórzeń i objętość treningową.
+                Dane obejmują całą historię Twoich treningów.
+            </p>
+        </div>
+
+        {% if available_exercises %}
+
+            <form method="get" class="mb-4">
+
+                <input type="hidden" name="period" value="{{ selected_period }}">
+
+                {% if selected_period == "custom" %}
+                    <input type="hidden" name="start_date" value="{{ start_date }}">
+                    <input type="hidden" name="end_date" value="{{ end_date }}">
+                {% endif %}
+
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-8">
+                        <label for="exercise_id" class="form-label fw-semibold">
+                            Wybierz ćwiczenie
+                        </label>
+
+                        <select name="exercise_id"
+                                id="exercise_id"
+                                class="form-select">
+
+                            {% for exercise in available_exercises %}
+                                <option value="{{ exercise.id }}"
+                                    {% if selected_exercise.id == exercise.id %}selected{% endif %}>
+                                    {{ exercise.name }}
+                                </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100">
+                            Pokaż progres
+                        </button>
+                    </div>
+
+                </div>
+            </form>
+
+            {% if selected_exercise %}
+
+                <h5 class="fw-bold mb-3">
+                    {{ selected_exercise.name }}
+                </h5>
+
+                <!-- Karty statystyk ćwiczenia -->
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-6 col-lg-3">
+                        <div class="card bg-light border-0 h-100">
+                            <div class="card-body">
+                                <h6 class="text-secondary">Rekord osobisty</h6>
+
+                                <h3 class="fw-bold mb-0">
+                                    {% if personal_record != None %}
+                                        {{ personal_record|floatformat:2 }} kg
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <div class="card bg-light border-0 h-100">
+                            <div class="card-body">
+                                <h6 class="text-secondary">Najwięcej powtórzeń</h6>
+
+                                <h3 class="fw-bold mb-0">
+                                    {% if highest_repetitions != None %}
+                                        {{ highest_repetitions }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <div class="card bg-light border-0 h-100">
+                            <div class="card-body">
+                                <h6 class="text-secondary">Objętość treningowa</h6>
+
+                                <h3 class="fw-bold mb-0">
+                                    {{ total_training_volume|floatformat:2 }} kg
+                                </h3>
+
+                                <small class="text-secondary">
+                                    Suma ciężarów × powtórzeń
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-lg-3">
+                        <div class="card bg-light border-0 h-100">
+                            <div class="card-body">
+                                <h6 class="text-secondary">Liczba treningów</h6>
+
+                                <h3 class="fw-bold mb-0">
+                                    {{ exercise_sessions_count }}
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Wykres progresu -->
+                <div class="mt-4">
+                    <h5 class="fw-bold mb-3">
+                        Zmiana maksymalnego ciężaru w czasie
+                    </h5>
+
+                    {% if exercise_chart_labels %}
+
+                        <div style="position: relative; height: 350px;">
+                            <canvas id="exerciseProgressChart"></canvas>
+                        </div>
+
+                    {% else %}
+
+                        <div class="alert alert-info mb-0">
+                            Nie ma jeszcze zapisanych serii z dodatkowym
+                            obciążeniem dla tego ćwiczenia.
+                        </div>
+
+                    {% endif %}
+                </div>
+
+            {% endif %}
+
+        {% else %}
+
+            <div class="alert alert-info mb-0">
+                Nie masz jeszcze ćwiczeń zapisanych w treningach.
+                Dodaj trening z przynajmniej jednym ćwiczeniem,
+                aby zobaczyć statystyki progresu.
+            </div>
+
+        {% endif %}
+
     </div>
 </div>
 
@@ -246,7 +399,7 @@
                     w osiąganych rezultatach.
                 </p>
                 <small class="text-secondary">
-                    Więcej statystyk i wykresów dodamy w kolejnym etapie.
+                    Wybierz ćwiczenie powyżej, aby zobaczyć szczegółowe statystyki.
                 </small>
             </div>
         </div>
@@ -263,6 +416,9 @@
 {{ chart_labels|json_script:"chart-labels" }}
 {{ chart_values|json_script:"chart-values" }}
 
+{{ exercise_chart_labels|json_script:"exercise-chart-labels" }}
+{{ exercise_chart_values|json_script:"exercise-chart-values" }}
+
 <script>
     const customButton = document.getElementById("custom-period-button");
     const customFields = document.getElementById("custom-date-fields");
@@ -271,6 +427,7 @@
         customFields.classList.toggle("d-none");
     });
 
+    // Wykres aktywności treningowej
     const labels = JSON.parse(
         document.getElementById("chart-labels").textContent
     );
@@ -327,6 +484,65 @@
             }
         }
     });
+
+    // Wykres progresu wybranego ćwiczenia
+    const exerciseChartCanvas = document.getElementById(
+        "exerciseProgressChart"
+    );
+
+    if (exerciseChartCanvas) {
+        const exerciseLabels = JSON.parse(
+            document.getElementById("exercise-chart-labels").textContent
+        );
+
+        const exerciseValues = JSON.parse(
+            document.getElementById("exercise-chart-values").textContent
+        );
+
+        new Chart(exerciseChartCanvas, {
+            type: "line",
+
+            data: {
+                labels: exerciseLabels,
+
+                datasets: [{
+                    label: "Maksymalny ciężar w treningu (kg)",
+                    data: exerciseValues,
+                    borderWidth: 3,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "Ciężar (kg)"
+                        }
+                    },
+
+                    x: {
+                        title: {
+                            display: true,
+                            text: "Data treningu"
+                        }
+                    }
+                },
+
+                plugins: {
+                    legend: {
+                        display: true
+                    }
+                }
+            }
+        });
+    }
 </script>
 
 {% endblock %}

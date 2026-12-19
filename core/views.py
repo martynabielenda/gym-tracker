@@ -1,7 +1,7 @@
 
 import re
 import calendar
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -10,7 +10,6 @@ from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.db import models, transaction
-from django.db.models import Count
 from django.utils import timezone
 
 from core.models import Workout, Exercise, WorkoutExercise, ExerciseSet
@@ -22,61 +21,43 @@ def subtract_months(original_date, months):
     year, month_index = divmod(month_index, 12)
     month = month_index + 1
     day = min(original_date.day, calendar.monthrange(year, month)[1])
-
     return date(year, month, day)
 
 
 @login_required
 def dashboard(request):
     today = timezone.localdate()
-
     period = request.GET.get("period", "6months")
 
-    allowed_periods = [
-        "week",
-        "month",
-        "6months",
-        "year",
-        "all",
-        "custom",
-    ]
-
+    allowed_periods = ["week", "month", "6months", "year", "all", "custom"]
     if period not in allowed_periods:
         period = "6months"
 
     user_workouts = Workout.objects.filter(user=request.user)
-
     custom_error = ""
 
     if period == "week":
         start_date = today - timedelta(days=6)
         end_date = today
-
     elif period == "month":
         start_date = subtract_months(today, 1)
         end_date = today
-
     elif period == "6months":
         start_date = subtract_months(today, 6)
         end_date = today
-
     elif period == "year":
         start_date = subtract_months(today, 12)
         end_date = today
-
     elif period == "all":
         first_workout = user_workouts.order_by("workout_date").first()
         start_date = first_workout.workout_date if first_workout else today
         end_date = today
-
     else:
         try:
             start_date = date.fromisoformat(request.GET.get("start_date", ""))
             end_date = date.fromisoformat(request.GET.get("end_date", ""))
-
             if start_date > end_date:
                 raise ValueError
-
         except (ValueError, TypeError):
             period = "custom"
             start_date = subtract_months(today, 1)
@@ -88,7 +69,6 @@ def dashboard(request):
     )
 
     total_workouts = workouts.count()
-
     total_duration = workouts.aggregate(
         total=models.Sum("duration")
     )["total"] or 0
@@ -96,21 +76,14 @@ def dashboard(request):
     total_duration_hours = total_duration // 60
     total_duration_minutes = total_duration % 60
 
-    last_workout = workouts.order_by(
-        "-workout_date", "-id"
-    ).first()
+    last_workout = workouts.order_by("-workout_date", "-id").first()
 
     total_sets = ExerciseSet.objects.filter(
         workout_exercise__workout__user=request.user,
-        workout_exercise__workout__workout_date__range=(
-            start_date,
-            end_date
-        )
+        workout_exercise__workout__workout_date__range=(start_date, end_date)
     ).count()
 
-    workout_dates = workouts.values_list("workout_date", flat=True)
-    workout_counts = Counter(workout_dates)
-
+    workout_counts = Counter(workouts.values_list("workout_date", flat=True))
     labels = []
     chart_values = []
 
@@ -118,21 +91,18 @@ def dashboard(request):
 
     if number_of_days <= 31:
         current_date = start_date
-
         while current_date <= end_date:
             labels.append(current_date.strftime("%d.%m"))
             chart_values.append(workout_counts.get(current_date, 0))
             current_date += timedelta(days=1)
 
         chart_title = "Liczba treningów w poszczególnych dniach"
-
     else:
         current_month = date(start_date.year, start_date.month, 1)
         last_month = date(end_date.year, end_date.month, 1)
 
         while current_month <= last_month:
             labels.append(current_month.strftime("%m.%Y"))
-
             monthly_count = sum(
                 count
                 for workout_date, count in workout_counts.items()
@@ -141,7 +111,6 @@ def dashboard(request):
                     and workout_date.month == current_month.month
                 )
             )
-
             chart_values.append(monthly_count)
 
             next_month_year = current_month.year + (
@@ -151,14 +120,83 @@ def dashboard(request):
                 1 if current_month.month == 12
                 else current_month.month + 1
             )
-
-            current_month = date(
-                next_month_year,
-                next_month_number,
-                1
-            )
+            current_month = date(next_month_year, next_month_number, 1)
 
         chart_title = "Liczba treningów w poszczególnych miesiącach"
+
+    # Statystyki progresu wybranego ćwiczenia — cała historia użytkownika.
+    available_exercises = Exercise.objects.filter(
+        models.Q(user__isnull=True) | models.Q(user=request.user),
+        workout_exercises__workout__user=request.user
+    ).distinct().order_by("name")
+
+    selected_exercise = None
+    exercise_chart_labels = []
+    exercise_chart_values = []
+    personal_record = None
+    highest_repetitions = None
+    total_training_volume = Decimal("0")
+    exercise_sessions_count = 0
+
+    exercise_id = request.GET.get("exercise_id")
+
+    if exercise_id:
+        selected_exercise = available_exercises.filter(id=exercise_id).first()
+
+    if selected_exercise is None:
+        selected_exercise = available_exercises.first()
+
+    if selected_exercise:
+        exercise_sets = ExerciseSet.objects.filter(
+            workout_exercise__workout__user=request.user,
+            workout_exercise__exercise=selected_exercise
+        ).select_related(
+            "workout_exercise__workout"
+        ).order_by(
+            "workout_exercise__workout__workout_date",
+            "workout_exercise__workout_id",
+            "set_number"
+        )
+
+        # Najlepszy ciężar w każdej sesji treningowej.
+        session_max_weights = defaultdict(lambda: None)
+        session_dates = {}
+
+        for exercise_set in exercise_sets:
+            workout = exercise_set.workout_exercise.workout
+            workout_id = workout.id
+            session_dates[workout_id] = workout.workout_date
+
+            if (
+                highest_repetitions is None
+                or exercise_set.repetitions > highest_repetitions
+            ):
+                highest_repetitions = exercise_set.repetitions
+
+            if exercise_set.weight is not None:
+                weight = exercise_set.weight
+
+                if personal_record is None or weight > personal_record:
+                    personal_record = weight
+
+                total_training_volume += weight * exercise_set.repetitions
+
+                current_max = session_max_weights[workout_id]
+                if current_max is None or weight > current_max:
+                    session_max_weights[workout_id] = weight
+
+        exercise_sessions_count = len(session_dates)
+
+        for workout_id, workout_date in sorted(
+            session_dates.items(),
+            key=lambda item: (item[1], item[0])
+        ):
+            max_weight = session_max_weights[workout_id]
+
+            # Serie bez dodatkowego obciążenia nie są punktem 0 kg na wykresie.
+            if max_weight is not None:
+                exercise_chart_labels.append(workout_date.strftime("%d.%m.%Y"))
+                exercise_chart_values.append(float(max_weight))
 
     return render(request, "core/dashboard.html", {
         "total_workouts": total_workouts,
@@ -173,6 +211,14 @@ def dashboard(request):
         "chart_labels": labels,
         "chart_values": chart_values,
         "chart_title": chart_title,
+        "available_exercises": available_exercises,
+        "selected_exercise": selected_exercise,
+        "personal_record": personal_record,
+        "highest_repetitions": highest_repetitions,
+        "total_training_volume": total_training_volume,
+        "exercise_sessions_count": exercise_sessions_count,
+        "exercise_chart_labels": exercise_chart_labels,
+        "exercise_chart_values": exercise_chart_values,
     })
 
 
@@ -183,17 +229,13 @@ def home(request):
 class CustomUserCreationForm(UserCreationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-
         for field in self.fields.values():
-            field.widget.attrs.update({
-                "class": "form-control"
-            })
+            field.widget.attrs.update({"class": "form-control"})
 
 
 def register(request):
     if request.method == "POST":
         form = CustomUserCreationForm(request.POST)
-
         if form.is_valid():
             user = form.save()
             login(request, user)
@@ -228,12 +270,10 @@ def add_workout(request):
         if form.is_valid():
             errors = []
             exercises_data = []
-
             exercise_ids = []
 
             for key in request.POST.keys():
                 match = re.fullmatch(r"exercise_(\d+)", key)
-
                 if match:
                     exercise_ids.append(int(match.group(1)))
 
@@ -241,32 +281,23 @@ def add_workout(request):
                 errors.append("Dodaj przynajmniej jedno ćwiczenie.")
 
             for exercise_order, exercise_id in enumerate(sorted(exercise_ids), start=1):
-                selected_exercise_id = request.POST.get(
-                    f"exercise_{exercise_id}"
-                )
+                selected_exercise_id = request.POST.get(f"exercise_{exercise_id}")
 
                 exercise = available_exercises.filter(
                     id=selected_exercise_id
                 ).first()
 
                 if exercise is None:
-                    errors.append(
-                        "Jedno z wybranych ćwiczeń jest nieprawidłowe."
-                    )
+                    errors.append("Jedno z wybranych ćwiczeń jest nieprawidłowe.")
                     continue
 
-                notes = request.POST.get(
-                    f"exercise_notes_{exercise_id}", ""
-                )
-
+                notes = request.POST.get(f"exercise_notes_{exercise_id}", "")
                 set_ids = []
 
                 for key in request.POST.keys():
                     match = re.fullmatch(
-                        rf"repetitions_{exercise_id}_(\d+)",
-                        key
+                        rf"repetitions_{exercise_id}_(\d+)", key
                     )
-
                     if match:
                         set_ids.append(int(match.group(1)))
 
@@ -282,11 +313,9 @@ def add_workout(request):
                     repetitions_value = request.POST.get(
                         f"repetitions_{exercise_id}_{set_id}", ""
                     )
-
                     weight_value = request.POST.get(
                         f"weight_{exercise_id}_{set_id}", ""
                     )
-
                     no_additional_weight = (
                         request.POST.get(
                             f"no_additional_weight_{exercise_id}_{set_id}"
@@ -295,10 +324,8 @@ def add_workout(request):
 
                     try:
                         repetitions = int(repetitions_value)
-
                         if repetitions < 1:
                             raise ValueError
-
                     except (ValueError, TypeError):
                         errors.append(
                             f"Podaj prawidłową liczbę powtórzeń w ćwiczeniu: {exercise.name}."
@@ -310,13 +337,10 @@ def add_workout(request):
                     else:
                         try:
                             weight = Decimal(weight_value)
-
                             if not weight.is_finite() or weight < 0:
                                 raise InvalidOperation
-
                             if weight > Decimal("9999.99"):
                                 raise InvalidOperation
-
                         except (InvalidOperation, ValueError, TypeError):
                             errors.append(
                                 f"Podaj prawidłowy ciężar lub zaznacz brak dodatkowego ciężaru w ćwiczeniu: {exercise.name}."
@@ -364,7 +388,6 @@ def add_workout(request):
                             )
 
                 return redirect("workout_list")
-
     else:
         form = WorkoutForm()
 
@@ -400,7 +423,6 @@ def edit_workout(request, workout_id):
 
     if request.method == "POST":
         form = WorkoutForm(request.POST, instance=workout)
-
         if form.is_valid():
             form.save()
             return redirect("workout_list")
@@ -444,7 +466,6 @@ def exercise_list(request):
 def add_exercise(request):
     if request.method == "POST":
         form = ExerciseForm(request.POST)
-
         if form.is_valid():
             exercise = form.save(commit=False)
             exercise.user = request.user
@@ -468,7 +489,6 @@ def edit_exercise(request, exercise_id):
 
     if request.method == "POST":
         form = ExerciseForm(request.POST, instance=exercise)
-
         if form.is_valid():
             form.save()
             return redirect("exercise_list")
