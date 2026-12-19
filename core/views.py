@@ -12,8 +12,8 @@ from django.contrib.auth.decorators import login_required
 from django.db import models, transaction
 from django.utils import timezone
 
-from core.models import Workout, Exercise, WorkoutExercise, ExerciseSet
-from core.forms import WorkoutForm, ExerciseForm, WorkoutExerciseForm, ExerciseSetForm
+from core.models import Workout, Exercise, WorkoutExercise, ExerciseSet, WorkoutPlan, WorkoutPlanExercise, WorkoutPlanSet
+from core.forms import WorkoutForm, ExerciseForm, WorkoutExerciseForm, ExerciseSetForm, WorkoutPlanForm, WorkoutPlanExerciseForm, WorkoutPlanSetFormSet
 
 
 def subtract_months(original_date, months):
@@ -687,3 +687,289 @@ def delete_exercise_set(
                 remaining_set.save(update_fields=["set_number"])
 
     return redirect("workout_detail", workout_id=workout.id)
+
+@login_required
+def workout_plan_list(request):
+    plans = WorkoutPlan.objects.filter(
+        user=request.user
+    ).prefetch_related(
+        "plan_exercises__exercise__category"
+    )
+
+    return render(request, "core/workout_plan_list.html", {
+        "plans": plans
+    })
+
+
+@login_required
+def add_workout_plan(request):
+    if request.method == "POST":
+        form = WorkoutPlanForm(request.POST)
+
+        if form.is_valid():
+            plan = form.save(commit=False)
+            plan.user = request.user
+            plan.save()
+
+            return redirect("workout_plan_detail", plan_id=plan.id)
+    else:
+        form = WorkoutPlanForm()
+
+    return render(request, "core/add_workout_plan.html", {
+        "form": form
+    })
+
+@login_required
+def workout_plan_detail(request, plan_id):
+    plan = get_object_or_404(
+        WorkoutPlan.objects.prefetch_related(
+            "plan_exercises__exercise__category",
+            "plan_exercises__plan_sets",
+        ),
+        id=plan_id,
+        user=request.user
+    )
+
+    exercise_form = WorkoutPlanExerciseForm(user=request.user)
+    set_formset = WorkoutPlanSetFormSet(prefix="sets")
+
+    available_exercises = Exercise.objects.filter(
+        models.Q(user__isnull=True) |
+        models.Q(user=request.user)
+    ).select_related(
+        "category"
+    ).order_by(
+        "category__name",
+        "name"
+    )
+
+    categories = (
+        available_exercises
+        .values("category_id", "category__name")
+        .distinct()
+        .order_by("category__name")
+    )
+
+    return render(request, "core/workout_plan_detail.html", {
+        "plan": plan,
+        "exercise_form": exercise_form,
+        "set_formset": set_formset,
+        "available_exercises": available_exercises,
+        "categories": categories,
+    })
+
+@login_required
+def edit_workout_plan(request, plan_id):
+    plan = get_object_or_404(
+        WorkoutPlan,
+        id=plan_id,
+        user=request.user
+    )
+
+    if request.method == "POST":
+        form = WorkoutPlanForm(request.POST, instance=plan)
+
+        if form.is_valid():
+            form.save()
+            return redirect("workout_plan_detail", plan_id=plan.id)
+    else:
+        form = WorkoutPlanForm(instance=plan)
+
+    return render(request, "core/edit_workout_plan.html", {
+        "form": form,
+        "plan": plan
+    })
+
+
+@login_required
+def delete_workout_plan(request, plan_id):
+    plan = get_object_or_404(
+        WorkoutPlan,
+        id=plan_id,
+        user=request.user
+    )
+
+    if request.method == "POST":
+        plan.delete()
+
+    return redirect("workout_plan_list")
+
+
+@login_required
+def add_workout_plan_exercise(request, plan_id):
+    plan = get_object_or_404(
+        WorkoutPlan,
+        id=plan_id,
+        user=request.user
+    )
+
+    if request.method == "POST":
+        form = WorkoutPlanExerciseForm(
+            request.POST,
+            user=request.user
+        )
+
+        set_formset = WorkoutPlanSetFormSet(
+            request.POST,
+            prefix="sets"
+        )
+
+        if form.is_valid() and set_formset.is_valid():
+            plan_exercise = form.save(commit=False)
+            plan_exercise.plan = plan
+
+            last_exercise = plan.plan_exercises.order_by(
+                "-exercise_order"
+            ).first()
+
+            plan_exercise.exercise_order = (
+                last_exercise.exercise_order + 1
+                if last_exercise else 1
+            )
+
+            plan_exercise.save()
+
+            for number, set_form in enumerate(
+                set_formset.forms,
+                start=1
+            ):
+                if set_form.cleaned_data.get("DELETE"):
+                    continue
+
+                plan_set = set_form.save(commit=False)
+                plan_set.workout_plan_exercise = plan_exercise
+                plan_set.set_number = number
+                plan_set.save()
+
+            return redirect(
+                "workout_plan_detail",
+                plan_id=plan.id
+            )
+
+        available_exercises = Exercise.objects.filter(
+            models.Q(user__isnull=True) |
+            models.Q(user=request.user)
+        ).select_related(
+            "category"
+        ).order_by(
+            "category__name",
+            "name"
+        )
+
+        categories = (
+            available_exercises
+            .values("category_id", "category__name")
+            .distinct()
+            .order_by("category__name")
+        )
+
+        return render(request, "core/workout_plan_detail.html", {
+            "plan": plan,
+            "exercise_form": form,
+            "set_formset": set_formset,
+            "available_exercises": available_exercises,
+            "categories": categories,
+        })
+
+    return redirect(
+        "workout_plan_detail",
+        plan_id=plan.id
+    )
+
+
+@login_required
+def edit_workout_plan_exercise(request, plan_id, plan_exercise_id):
+    plan = get_object_or_404(
+        WorkoutPlan,
+        id=plan_id,
+        user=request.user
+    )
+
+    plan_exercise = get_object_or_404(
+        WorkoutPlanExercise,
+        id=plan_exercise_id,
+        plan=plan
+    )
+
+    if request.method == "POST":
+        form = WorkoutPlanExerciseForm(
+            request.POST,
+            instance=plan_exercise,
+            user=request.user
+        )
+
+        set_formset = WorkoutPlanSetFormSet(
+            request.POST,
+            instance=plan_exercise,
+            prefix="sets"
+        )
+
+        if form.is_valid() and set_formset.is_valid():
+            form.save()
+
+            number = 1
+
+            for set_form in set_formset.forms:
+                if set_form.cleaned_data.get("DELETE"):
+                    if set_form.instance.pk:
+                        set_form.instance.delete()
+                    continue
+
+                plan_set = set_form.save(commit=False)
+                plan_set.workout_plan_exercise = plan_exercise
+                plan_set.set_number = number
+                plan_set.save()
+
+                number += 1
+
+            return redirect(
+                "workout_plan_detail",
+                plan_id=plan.id
+            )
+    else:
+        form = WorkoutPlanExerciseForm(
+            instance=plan_exercise,
+            user=request.user
+        )
+
+        set_formset = WorkoutPlanSetFormSet(
+            instance=plan_exercise,
+            prefix="sets"
+        )
+
+    return render(request, "core/edit_workout_plan_exercise.html", {
+        "form": form,
+        "set_formset": set_formset,
+        "plan": plan,
+        "plan_exercise": plan_exercise
+    })
+
+
+@login_required
+def delete_workout_plan_exercise(request, plan_id, plan_exercise_id):
+    plan = get_object_or_404(
+        WorkoutPlan,
+        id=plan_id,
+        user=request.user
+    )
+
+    plan_exercise = get_object_or_404(
+        WorkoutPlanExercise,
+        id=plan_exercise_id,
+        plan=plan
+    )
+
+    if request.method == "POST":
+        plan_exercise.delete()
+
+        remaining_exercises = plan.plan_exercises.order_by(
+            "exercise_order"
+        )
+
+        for number, item in enumerate(remaining_exercises, start=1):
+            if item.exercise_order != number:
+                item.exercise_order = number
+                item.save(update_fields=["exercise_order"])
+
+    return redirect("workout_plan_detail", plan_id=plan.id)
+

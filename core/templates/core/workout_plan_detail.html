@@ -1,0 +1,307 @@
+
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>{{ plan.name }}</h2>
+        <div>
+            <a href="{% url 'edit_workout_plan' plan.id %}" class="btn btn-warning">
+                Edytuj plan
+            </a>
+            <a href="{% url 'workout_plan_list' %}" class="btn btn-secondary">
+                Powrót do planów
+            </a>
+        </div>
+    </div>
+
+    {% if plan.description %}
+        <p class="text-muted">{{ plan.description }}</p>
+    {% endif %}
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">Ćwiczenia w planie</h5>
+        </div>
+
+        <div class="card-body">
+            {% if plan.plan_exercises.all %}
+                {% for item in plan.plan_exercises.all %}
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0">{{ item.exercise.name }}</h5>
+
+                            <div>
+                                <a href="{% url 'edit_workout_plan_exercise' plan.id item.id %}"
+                                   class="btn btn-sm btn-warning">
+                                    Edytuj
+                                </a>
+
+                                <form method="post"
+                                      action="{% url 'delete_workout_plan_exercise' plan.id item.id %}"
+                                      class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="btn btn-sm btn-danger"
+                                            onclick="return confirm('Usunąć ćwiczenie z planu?');">
+                                        Usuń
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        {% if item.plan_sets.all %}
+                            <div class="table-responsive">
+                                <table class="table table-sm table-striped align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Seria</th>
+                                            <th>Powtórzenia</th>
+                                            <th>Sugerowany ciężar</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for set in item.plan_sets.all %}
+                                            <tr>
+                                                <td>{{ set.set_number }}</td>
+                                                <td>{{ set.repetitions }}</td>
+                                                <td>
+                                                    {% if set.suggested_weight != None %}
+                                                        {{ set.suggested_weight }} kg
+                                                    {% else %}
+                                                        —
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted mb-0">Brak zdefiniowanych serii.</p>
+                        {% endif %}
+
+                        {% if item.notes %}
+                            <p class="mb-0 mt-2">
+                                <strong>Notatki:</strong> {{ item.notes }}
+                            </p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="text-muted mb-0">
+                    Plan nie zawiera jeszcze żadnych ćwiczeń.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Dodaj ćwiczenie do planu</h5>
+        </div>
+
+        <div class="card-body">
+            <form method="post"
+                  action="{% url 'add_workout_plan_exercise' plan.id %}">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label for="category-select" class="form-label">
+                        Wybierz kategorię
+                    </label>
+
+                    <select id="category-select" class="form-select">
+                        <option value="">Wybierz kategorię</option>
+                        {% for category in categories %}
+                            <option value="{{ category.category_id }}">
+                                {{ category.category__name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="id_exercise" class="form-label">
+                        Wybierz ćwiczenie
+                    </label>
+
+                    <select name="exercise"
+                            id="id_exercise"
+                            class="form-select"
+                            required
+                            disabled>
+                        <option value="">Najpierw wybierz kategorię</option>
+                    </select>
+
+                    {% for error in exercise_form.exercise.errors %}
+                        <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                {% for field in exercise_form %}
+                    {% if field.name != "exercise" %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}"
+                                   class="form-label">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+
+                            {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+
+                <hr>
+
+                <h5 class="mb-3">Serie ćwiczenia</h5>
+
+                {{ set_formset.management_form }}
+
+                {% if set_formset.non_form_errors %}
+                    <div class="alert alert-danger">
+                        {{ set_formset.non_form_errors }}
+                    </div>
+                {% endif %}
+
+                <div id="sets-container">
+                    {% for set_form in set_formset %}
+                        <div class="border rounded p-3 mb-3 set-form">
+                            <h6>Seria {{ forloop.counter }}</h6>
+
+                            {% for hidden in set_form.hidden_fields %}
+                                {{ hidden }}
+                            {% endfor %}
+
+                            {% for field in set_form.visible_fields %}
+                                {% if field.name != "DELETE" %}
+                                    <div class="mb-3">
+                                        <label for="{{ field.id_for_label }}"
+                                               class="form-label">
+                                            {{ field.label }}
+                                        </label>
+
+                                        {{ field }}
+
+                                        {% for error in field.errors %}
+                                            <div class="text-danger small">
+                                                {{ error }}
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if set_form.DELETE %}
+                                <div class="form-check">
+                                    {{ set_form.DELETE }}
+                                    <label class="form-check-label"
+                                           for="{{ set_form.DELETE.id_for_label }}">
+                                        Usuń serię
+                                    </label>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <template id="empty-set-form">
+                    <div class="border rounded p-3 mb-3 set-form">
+                        <h6>Nowa seria</h6>
+
+                        {% for hidden in set_formset.empty_form.hidden_fields %}
+                            {{ hidden }}
+                        {% endfor %}
+
+                        {% for field in set_formset.empty_form.visible_fields %}
+                            {% if field.name != "DELETE" %}
+                                <div class="mb-3">
+                                    <label for="{{ field.id_for_label }}"
+                                           class="form-label">
+                                        {{ field.label }}
+                                    </label>
+                                    {{ field }}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if set_formset.empty_form.DELETE %}
+                            <div class="form-check">
+                                {{ set_formset.empty_form.DELETE }}
+                                <label class="form-check-label"
+                                       for="{{ set_formset.empty_form.DELETE.id_for_label }}">
+                                    Usuń serię
+                                </label>
+                            </div>
+                        {% endif %}
+                    </div>
+                </template>
+
+                <button type="button"
+                        id="add-set-button"
+                        class="btn btn-outline-primary mb-3">
+                    + Dodaj kolejną serię
+                </button>
+
+                <div>
+                    <button type="submit" class="btn btn-primary">
+                        Dodaj ćwiczenie i serie
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<template id="plan-exercise-options">
+    {% for exercise in available_exercises %}
+        <option value="{{ exercise.id }}"
+                data-category="{{ exercise.category_id }}">
+            {{ exercise.name }}
+        </option>
+    {% endfor %}
+</template>
+
+<script src="{% static 'core/js/workout_plan_form.js' %}"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const addButton = document.getElementById("add-set-button");
+    const container = document.getElementById("sets-container");
+    const emptyTemplate = document.getElementById("empty-set-form");
+    const totalForms = document.getElementById("id_sets-TOTAL_FORMS");
+
+    if (!addButton || !container || !emptyTemplate || !totalForms) {
+        return;
+    }
+
+    addButton.addEventListener("click", function () {
+        const formIndex = parseInt(totalForms.value, 10);
+
+        const newFormHtml = emptyTemplate.innerHTML.replace(
+            /__prefix__/g,
+            formIndex
+        );
+
+        container.insertAdjacentHTML("beforeend", newFormHtml);
+
+        totalForms.value = formIndex + 1;
+
+        const forms = container.querySelectorAll(".set-form");
+        const lastForm = forms[forms.length - 1];
+
+        const heading = lastForm.querySelector("h6");
+        if (heading) {
+            heading.textContent = "Seria " + (forms.length);
+        }
+    });
+});
+</script>
+
+{% endblock %}

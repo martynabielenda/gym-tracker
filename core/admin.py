@@ -1,5 +1,15 @@
+
 from django.contrib import admin
-from .models import Category, Exercise, Workout, WorkoutExercise, ExerciseSet
+
+from .models import (
+    Category,
+    Exercise,
+    Workout,
+    WorkoutExercise,
+    ExerciseSet,
+    WorkoutPlan,
+    WorkoutPlanExercise,
+)
 
 
 @admin.register(Category)
@@ -10,7 +20,7 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Exercise)
 class ExerciseAdmin(admin.ModelAdmin):
-    list_display = ("name", "category")
+    list_display = ("name", "category", "user")
     list_filter = ("category",)
     search_fields = ("name",)
 
@@ -41,4 +51,37 @@ class WorkoutExerciseAdmin(admin.ModelAdmin):
 
 @admin.register(ExerciseSet)
 class ExerciseSetAdmin(admin.ModelAdmin):
-    list_display = ("workout_exercise", "set_number", "repetitions", "weight")
+    list_display = (
+        "workout_exercise",
+        "set_number",
+        "repetitions",
+        "weight"
+    )
+
+
+class WorkoutPlanExerciseInline(admin.TabularInline):
+    model = WorkoutPlanExercise
+    extra = 1
+    autocomplete_fields = ["exercise"]
+
+
+@admin.register(WorkoutPlan)
+class WorkoutPlanAdmin(admin.ModelAdmin):
+    list_display = ("name", "user", "created_at")
+    list_filter = ("user",)
+    search_fields = ("name", "user__username")
+    inlines = [WorkoutPlanExerciseInline]
+
+
+@admin.register(WorkoutPlanExercise)
+class WorkoutPlanExerciseAdmin(admin.ModelAdmin):
+    list_display = (
+        "plan",
+        "exercise",
+        "exercise_order",
+        "sets",
+        "repetitions",
+        "suggested_weight"
+    )
+    list_filter = ("plan",)
+    search_fields = ("plan__name", "exercise__name")
