@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 from django.urls import path
 from django.contrib.auth import views as auth_views
@@ -98,6 +97,28 @@ urlpatterns = [
         "plans/<int:plan_id>/exercises/<int:plan_exercise_id>/delete/",
         views.delete_workout_plan_exercise,
         name="delete_workout_plan_exercise"
+    ),
+
+    # Kalendarz treningów
+    path(
+        "calendar/",
+        views.workout_calendar,
+        name="workout_calendar"
+    ),
+    path(
+        "calendar/add/",
+        views.add_planned_workout,
+        name="add_planned_workout"
+    ),
+    path(
+        "calendar/<int:planned_workout_id>/edit/",
+        views.edit_planned_workout,
+        name="edit_planned_workout"
+    ),
+    path(
+        "calendar/<int:planned_workout_id>/delete/",
+        views.delete_planned_workout,
+        name="delete_planned_workout"
     ),
 
     # Biblioteka ćwiczeń

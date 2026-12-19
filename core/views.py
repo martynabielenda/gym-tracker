@@ -12,8 +12,8 @@ from django.contrib.auth.decorators import login_required
 from django.db import models, transaction
 from django.utils import timezone
 
-from core.models import Workout, Exercise, WorkoutExercise, ExerciseSet, WorkoutPlan, WorkoutPlanExercise, WorkoutPlanSet
-from core.forms import WorkoutForm, ExerciseForm, WorkoutExerciseForm, ExerciseSetForm, WorkoutPlanForm, WorkoutPlanExerciseForm, WorkoutPlanSetFormSet
+from core.models import Workout, Exercise, WorkoutExercise, ExerciseSet, WorkoutPlan, WorkoutPlanExercise, WorkoutPlanSet, PlannedWorkout
+from core.forms import WorkoutForm, ExerciseForm, WorkoutExerciseForm, ExerciseSetForm, WorkoutPlanForm, WorkoutPlanExerciseForm, WorkoutPlanSetFormSet, PlannedWorkoutForm
 
 
 def subtract_months(original_date, months):
@@ -702,24 +702,6 @@ def workout_plan_list(request):
 
 
 @login_required
-def add_workout_plan(request):
-    if request.method == "POST":
-        form = WorkoutPlanForm(request.POST)
-
-        if form.is_valid():
-            plan = form.save(commit=False)
-            plan.user = request.user
-            plan.save()
-
-            return redirect("workout_plan_detail", plan_id=plan.id)
-    else:
-        form = WorkoutPlanForm()
-
-    return render(request, "core/add_workout_plan.html", {
-        "form": form
-    })
-
-@login_required
 def workout_plan_detail(request, plan_id):
     plan = get_object_or_404(
         WorkoutPlan.objects.prefetch_related(
@@ -758,6 +740,29 @@ def workout_plan_detail(request, plan_id):
         "categories": categories,
     })
 
+
+@login_required
+def add_workout_plan(request):
+    if request.method == "POST":
+        form = WorkoutPlanForm(
+            request.POST,
+            user=request.user
+        )
+
+        if form.is_valid():
+            plan = form.save(commit=False)
+            plan.user = request.user
+            plan.save()
+
+            return redirect("workout_plan_detail", plan_id=plan.id)
+    else:
+        form = WorkoutPlanForm(user=request.user)
+
+    return render(request, "core/add_workout_plan.html", {
+        "form": form
+    })
+
+
 @login_required
 def edit_workout_plan(request, plan_id):
     plan = get_object_or_404(
@@ -767,13 +772,20 @@ def edit_workout_plan(request, plan_id):
     )
 
     if request.method == "POST":
-        form = WorkoutPlanForm(request.POST, instance=plan)
+        form = WorkoutPlanForm(
+            request.POST,
+            instance=plan,
+            user=request.user
+        )
 
         if form.is_valid():
             form.save()
             return redirect("workout_plan_detail", plan_id=plan.id)
     else:
-        form = WorkoutPlanForm(instance=plan)
+        form = WorkoutPlanForm(
+            instance=plan,
+            user=request.user
+        )
 
     return render(request, "core/edit_workout_plan.html", {
         "form": form,
@@ -973,3 +985,188 @@ def delete_workout_plan_exercise(request, plan_id, plan_exercise_id):
 
     return redirect("workout_plan_detail", plan_id=plan.id)
 
+
+@login_required
+def workout_calendar(request):
+    today = timezone.localdate()
+
+    try:
+        year = int(request.GET.get("year", today.year))
+        month = int(request.GET.get("month", today.month))
+
+        if month < 1 or month > 12:
+            raise ValueError
+        if year < 1900 or year > 2100:
+            raise ValueError
+
+    except (TypeError, ValueError):
+        year = today.year
+        month = today.month
+
+    planned_workouts = PlannedWorkout.objects.filter(
+        user=request.user,
+        date__year=year,
+        date__month=month,
+    ).select_related("workout_plan").order_by("date", "time")
+
+    workouts_by_day = defaultdict(list)
+
+    for workout in planned_workouts:
+        workouts_by_day[workout.date.day].append(workout)
+
+    calendar_weeks = []
+
+    for week in calendar.monthcalendar(year, month):
+        calendar_week = []
+
+        for day in week:
+            if day == 0:
+                calendar_week.append({
+                    "day": None,
+                    "workouts": [],
+                    "date": None,
+                })
+            else:
+                calendar_week.append({
+                    "day": day,
+                    "workouts": workouts_by_day.get(day, []),
+                    "date": date(year, month, day),
+                })
+
+        calendar_weeks.append(calendar_week)
+
+    previous_month = month - 1
+    previous_year = year
+
+    if previous_month == 0:
+        previous_month = 12
+        previous_year -= 1
+
+    next_month = month + 1
+    next_year = year
+
+    if next_month == 13:
+        next_month = 1
+        next_year += 1
+
+    polish_months = [
+        "",
+        "Styczeń",
+        "Luty",
+        "Marzec",
+        "Kwiecień",
+        "Maj",
+        "Czerwiec",
+        "Lipiec",
+        "Sierpień",
+        "Wrzesień",
+        "Październik",
+        "Listopad",
+        "Grudzień",
+    ]
+
+    context = {
+        "calendar_weeks": calendar_weeks,
+        "month_name": polish_months[month],
+        "year": year,
+        "today": today,
+        "previous_month": previous_month,
+        "previous_year": previous_year,
+        "next_month": next_month,
+        "next_year": next_year,
+    }
+
+    return render(request, "core/workout_calendar.html", context)
+
+
+@login_required
+def add_planned_workout(request):
+    selected_date = timezone.localdate()
+
+    date_value = request.GET.get("date")
+
+    if date_value:
+        try:
+            selected_date = date.fromisoformat(date_value)
+        except ValueError:
+            pass
+
+    if request.method == "POST":
+        form = PlannedWorkoutForm(request.POST, user=request.user)
+
+        if form.is_valid():
+            planned_workout = form.save(commit=False)
+            planned_workout.user = request.user
+            planned_workout.save()
+
+            return redirect(
+                f"/calendar/?year={planned_workout.date.year}"
+                f"&month={planned_workout.date.month}"
+            )
+    else:
+        form = PlannedWorkoutForm(
+            user=request.user,
+            initial={"date": selected_date},
+        )
+
+    return render(request, "core/add_planned_workout.html", {
+        "form": form,
+    })
+
+
+@login_required
+def edit_planned_workout(request, planned_workout_id):
+    planned_workout = get_object_or_404(
+        PlannedWorkout,
+        id=planned_workout_id,
+        user=request.user,
+    )
+
+    if request.method == "POST":
+        form = PlannedWorkoutForm(
+            request.POST,
+            instance=planned_workout,
+            user=request.user,
+        )
+
+        if form.is_valid():
+            planned_workout = form.save()
+
+            return redirect(
+                f"/calendar/?year={planned_workout.date.year}"
+                f"&month={planned_workout.date.month}"
+            )
+    else:
+        form = PlannedWorkoutForm(
+            instance=planned_workout,
+            user=request.user,
+        )
+
+    return render(request, "core/edit_planned_workout.html", {
+        "form": form,
+        "planned_workout": planned_workout,
+    })
+
+
+@login_required
+def delete_planned_workout(request, planned_workout_id):
+    planned_workout = get_object_or_404(
+        PlannedWorkout,
+        id=planned_workout_id,
+        user=request.user,
+    )
+
+    if request.method == "POST":
+        workout_year = planned_workout.date.year
+        workout_month = planned_workout.date.month
+
+        planned_workout.delete()
+
+        return redirect(
+            f"/calendar/?year={workout_year}&month={workout_month}"
+        )
+
+    return redirect(
+        f"/calendar/?year={planned_workout.date.year}"
+        f"&month={planned_workout.date.month}"
+    )

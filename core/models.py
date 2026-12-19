@@ -1,6 +1,6 @@
-
 from django.db import models
 from django.contrib.auth.models import User
+from django.db.models.functions import Lower
 
 
 class Category(models.Model):
@@ -104,12 +104,23 @@ class WorkoutPlan(models.Model):
         on_delete=models.CASCADE,
         related_name="workout_plans"
     )
+
     name = models.CharField(max_length=150)
+
     description = models.TextField(blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["name"]
+
+        constraints = [
+            models.UniqueConstraint(
+                Lower("name"),
+                "user",
+                name="unique_workout_plan_name_per_user"
+            )
+        ]
 
     def __str__(self):
         return self.name
@@ -167,3 +178,55 @@ class WorkoutPlanSet(models.Model):
             f"Seria {self.set_number} - "
             f"{self.workout_plan_exercise.exercise.name}"
         )
+
+
+class PlannedWorkout(models.Model):
+    STATUS_CHOICES = [
+        ("planned", "Zaplanowany"),
+        ("completed", "Wykonany"),
+        ("skipped", "Pominięty"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="planned_workouts"
+    )
+
+    workout_plan = models.ForeignKey(
+        WorkoutPlan,
+        on_delete=models.CASCADE,
+        related_name="scheduled_workouts"
+    )
+
+    date = models.DateField()
+
+    time = models.TimeField(
+        null=True,
+        blank=True
+    )
+
+    location = models.CharField(
+        max_length=200,
+        blank=True
+    )
+
+    notes = models.TextField(
+        blank=True
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="planned"
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        ordering = ["date", "time"]
+
+    def __str__(self):
+        return f"{self.workout_plan.name} - {self.date}"

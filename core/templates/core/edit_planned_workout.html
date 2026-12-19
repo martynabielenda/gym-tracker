@@ -1,0 +1,123 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Edytuj zaplanowany trening | Gym Tracker{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7 col-md-9">
+
+    <div class="mb-4">
+      <a href="{% url 'workout_calendar' %}" class="text-decoration-none">
+        &larr; Powrót do kalendarza
+      </a>
+      <h1 class="fw-bold mt-3">Edytuj zaplanowany trening</h1>
+      <p class="text-muted">
+        Zmień termin, miejsce, notatki lub status treningu.
+      </p>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-body p-4">
+
+        <form method="post">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label for="{{ form.workout_plan.id_for_label }}" class="form-label fw-semibold">
+              Plan treningowy
+            </label>
+            {{ form.workout_plan }}
+            {% for error in form.workout_plan.errors %}
+              <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="row">
+            <div class="col-md-6 mb-3">
+              <label for="{{ form.date.id_for_label }}" class="form-label fw-semibold">
+                Data
+              </label>
+              {{ form.date }}
+              {% for error in form.date.errors %}
+                <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label for="{{ form.time.id_for_label }}" class="form-label fw-semibold">
+                Godzina (opcjonalnie)
+              </label>
+              {{ form.time }}
+              {% for error in form.time.errors %}
+                <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.location.id_for_label }}" class="form-label fw-semibold">
+              Miejsce (opcjonalnie)
+            </label>
+            {{ form.location }}
+            {% for error in form.location.errors %}
+              <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ form.notes.id_for_label }}" class="form-label fw-semibold">
+              Notatki (opcjonalnie)
+            </label>
+            {{ form.notes }}
+            {% for error in form.notes.errors %}
+              <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.status.id_for_label }}" class="form-label fw-semibold">
+              Status
+            </label>
+            {{ form.status }}
+            {% for error in form.status.errors %}
+              <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">
+              Zapisz zmiany
+            </button>
+
+            <a href="{% url 'workout_calendar' %}" class="btn btn-outline-secondary">
+              Anuluj
+            </a>
+          </div>
+        </form>
+
+        <hr class="my-4">
+
+        <form
+          method="post"
+          action="{% url 'delete_planned_workout' planned_workout.id %}"
+          onsubmit="return confirm('Czy na pewno chcesz usunąć ten zaplanowany trening?');"
+        >
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-danger">
+            Usuń zaplanowany trening
+          </button>
+        </form>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
