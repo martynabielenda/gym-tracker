@@ -1,0 +1,75 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Edytuj ćwiczenie | Gym Tracker{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+
+    <div class="mb-4">
+        <h1 class="fw-bold">Edytuj ćwiczenie</h1>
+        <p class="text-secondary">
+            Trening: {{ workout.name }}
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="{{ form.exercise.id_for_label }}"
+                           class="form-label fw-bold">
+                        Ćwiczenie
+                    </label>
+
+                    {{ form.exercise }}
+
+                    {% for error in form.exercise.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.notes.id_for_label }}"
+                           class="form-label fw-bold">
+                        Notatki
+                    </label>
+
+                    {{ form.notes }}
+
+                    {% for error in form.notes.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        Zapisz zmiany
+                    </button>
+
+                    <a href="{% url 'workout_detail' workout.id %}"
+                       class="btn btn-outline-secondary">
+                        Anuluj
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

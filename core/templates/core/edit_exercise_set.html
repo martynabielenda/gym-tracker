@@ -1,0 +1,99 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Edytuj serię | Gym Tracker{% endblock %}
+
+{% block content %}
+<div class="container mt-5 mb-5">
+
+    <div class="mb-4">
+        <h1 class="fw-bold">Edytuj serię</h1>
+
+        <p class="text-secondary">
+            Trening: {{ workout.name }}
+        </p>
+
+        <p class="text-secondary">
+            Ćwiczenie: {{ workout_exercise.exercise.name }}
+        </p>
+
+        <p class="text-secondary">
+            Seria nr {{ exercise_set.set_number }}
+        </p>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+
+            <form method="post">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="{{ form.repetitions.id_for_label }}"
+                           class="form-label fw-bold">
+                        Liczba powtórzeń
+                    </label>
+
+                    {{ form.repetitions }}
+
+                    {% for error in form.repetitions.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.weight.id_for_label }}"
+                           class="form-label fw-bold">
+                        Ciężar (kg)
+                    </label>
+
+                    {{ form.weight }}
+
+                    {% for error in form.weight.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-check mb-4">
+                    {{ form.no_additional_weight }}
+
+                    <label for="{{ form.no_additional_weight.id_for_label }}"
+                           class="form-check-label">
+                        Bez dodatkowego ciężaru
+                    </label>
+
+                    {% for error in form.no_additional_weight.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        Zapisz zmiany
+                    </button>
+
+                    <a href="{% url 'workout_detail' workout.id %}"
+                       class="btn btn-outline-secondary">
+                        Anuluj
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}
