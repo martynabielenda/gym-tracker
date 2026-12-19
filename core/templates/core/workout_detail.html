@@ -4,14 +4,12 @@
 {% block title %}{{ workout.name }} | Gym Tracker{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
+<div class="container mt-5 mb-5">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="fw-bold">{{ workout.name }}</h1>
-            <p class="text-secondary mb-0">
-                Szczegóły treningu
-            </p>
+            <p class="text-secondary mb-0">Szczegóły treningu</p>
         </div>
 
         <a href="{% url 'workout_list' %}"
@@ -33,9 +31,7 @@
 
                 <div class="col-md-4 mb-3">
                     <div class="text-secondary small">Czas trwania</div>
-                    <div class="fw-bold">
-                        {{ workout.duration }} min
-                    </div>
+                    <div class="fw-bold">{{ workout.duration }} min</div>
                 </div>
 
                 <div class="col-md-4 mb-3">
@@ -62,13 +58,34 @@
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body p-4">
 
-                <h5 class="fw-bold mb-1">
-                    {{ forloop.counter }}. {{ workout_exercise.exercise.name }}
-                </h5>
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <h5 class="fw-bold mb-1">
+                            {{ forloop.counter }}. {{ workout_exercise.exercise.name }}
+                        </h5>
 
-                <p class="text-secondary small mb-3">
-                    Kategoria: {{ workout_exercise.exercise.category.name }}
-                </p>
+                        <p class="text-secondary small mb-3">
+                            Kategoria: {{ workout_exercise.exercise.category.name }}
+                        </p>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'edit_workout_exercise' workout.id workout_exercise.id %}"
+                           class="btn btn-sm btn-outline-primary">
+                            Edytuj ćwiczenie
+                        </a>
+
+                        <form method="post"
+                              action="{% url 'delete_workout_exercise' workout.id workout_exercise.id %}"
+                              onsubmit="return confirm('Czy na pewno chcesz usunąć to ćwiczenie i wszystkie jego serie?');">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="btn btn-sm btn-outline-danger">
+                                Usuń ćwiczenie
+                            </button>
+                        </form>
+                    </div>
+                </div>
 
                 {% if workout_exercise.notes %}
                     <div class="mb-3">
@@ -84,6 +101,7 @@
                                 <th>Seria</th>
                                 <th>Powtórzenia</th>
                                 <th>Ciężar</th>
+                                <th>Akcje</th>
                             </tr>
                         </thead>
 
@@ -101,10 +119,28 @@
                                             —
                                         {% endif %}
                                     </td>
+                                    <td>
+                                        <div class="d-flex gap-2">
+                                            <a href="{% url 'edit_exercise_set' workout.id workout_exercise.id set.id %}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                Edytuj
+                                            </a>
+
+                                            <form method="post"
+                                                  action="{% url 'delete_exercise_set' workout.id workout_exercise.id set.id %}"
+                                                  onsubmit="return confirm('Czy na pewno chcesz usunąć tę serię?');">
+                                                {% csrf_token %}
+                                                <button type="submit"
+                                                        class="btn btn-sm btn-outline-danger">
+                                                    Usuń
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
                                 </tr>
                             {% empty %}
                                 <tr>
-                                    <td colspan="3" class="text-secondary">
+                                    <td colspan="4" class="text-secondary">
                                         Brak zapisanych serii.
                                     </td>
                                 </tr>
@@ -112,6 +148,58 @@
                         </tbody>
                     </table>
                 </div>
+
+                <hr>
+
+                <h6 class="fw-bold mb-3">Dodaj serię</h6>
+
+                <form method="post"
+                      action="{% url 'add_exercise_set' workout.id workout_exercise.id %}">
+                    {% csrf_token %}
+
+                    <div class="row align-items-end">
+                        <div class="col-md-3 mb-2">
+                            <label class="form-label">Powtórzenia</label>
+                            <input type="number"
+                                   name="repetitions"
+                                   class="form-control"
+                                   min="1"
+                                   required>
+                        </div>
+
+                        <div class="col-md-3 mb-2">
+                            <label class="form-label">Ciężar (kg)</label>
+                            <input type="number"
+                                   name="weight"
+                                   class="form-control"
+                                   min="0"
+                                   max="9999.99"
+                                   step="0.01"
+                                   placeholder="Np. 20">
+                        </div>
+
+                        <div class="col-md-4 mb-2">
+                            <div class="form-check">
+                                <input type="checkbox"
+                                       name="no_additional_weight"
+                                       class="form-check-input"
+                                       id="no-weight-{{ workout_exercise.id }}">
+
+                                <label class="form-check-label"
+                                       for="no-weight-{{ workout_exercise.id }}">
+                                    Bez dodatkowego ciężaru
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-2 mb-2">
+                            <button type="submit"
+                                    class="btn btn-success w-100">
+                                Dodaj
+                            </button>
+                        </div>
+                    </div>
+                </form>
 
             </div>
         </div>

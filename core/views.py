@@ -13,7 +13,7 @@ from django.db import models, transaction
 from django.utils import timezone
 
 from core.models import Workout, Exercise, WorkoutExercise, ExerciseSet
-from core.forms import WorkoutForm, ExerciseForm
+from core.forms import WorkoutForm, ExerciseForm, WorkoutExerciseForm, ExerciseSetForm
 
 
 def subtract_months(original_date, months):
@@ -513,3 +513,177 @@ def delete_exercise(request, exercise_id):
         exercise.delete()
 
     return redirect("exercise_list")
+
+@login_required
+def edit_workout_exercise(request, workout_id, workout_exercise_id):
+    workout = get_object_or_404(
+        Workout,
+        id=workout_id,
+        user=request.user
+    )
+
+    workout_exercise = get_object_or_404(
+        WorkoutExercise,
+        id=workout_exercise_id,
+        workout=workout
+    )
+
+    if request.method == "POST":
+        form = WorkoutExerciseForm(
+            request.POST,
+            instance=workout_exercise,
+            user=request.user
+        )
+
+        if form.is_valid():
+            form.save()
+            return redirect("workout_detail", workout_id=workout.id)
+    else:
+        form = WorkoutExerciseForm(
+            instance=workout_exercise,
+            user=request.user
+        )
+
+    return render(request, "core/edit_workout_exercise.html", {
+        "form": form,
+        "workout": workout,
+        "workout_exercise": workout_exercise
+    })
+
+
+@login_required
+def delete_workout_exercise(request, workout_id, workout_exercise_id):
+    workout = get_object_or_404(
+        Workout,
+        id=workout_id,
+        user=request.user
+    )
+
+    workout_exercise = get_object_or_404(
+        WorkoutExercise,
+        id=workout_exercise_id,
+        workout=workout
+    )
+
+    if request.method == "POST":
+        workout_exercise.delete()
+
+    return redirect("workout_detail", workout_id=workout.id)
+
+
+@login_required
+def add_exercise_set(request, workout_id, workout_exercise_id):
+    workout = get_object_or_404(
+        Workout,
+        id=workout_id,
+        user=request.user
+    )
+
+    workout_exercise = get_object_or_404(
+        WorkoutExercise,
+        id=workout_exercise_id,
+        workout=workout
+    )
+
+    if request.method == "POST":
+        form = ExerciseSetForm(request.POST)
+
+        if form.is_valid():
+            exercise_set = form.save(commit=False)
+            exercise_set.workout_exercise = workout_exercise
+
+            last_set = workout_exercise.sets.order_by(
+                "-set_number"
+            ).first()
+
+            exercise_set.set_number = (
+                last_set.set_number + 1 if last_set else 1
+            )
+
+            exercise_set.save()
+
+    return redirect("workout_detail", workout_id=workout.id)
+
+
+@login_required
+def edit_exercise_set(
+    request,
+    workout_id,
+    workout_exercise_id,
+    set_id
+):
+    workout = get_object_or_404(
+        Workout,
+        id=workout_id,
+        user=request.user
+    )
+
+    workout_exercise = get_object_or_404(
+        WorkoutExercise,
+        id=workout_exercise_id,
+        workout=workout
+    )
+
+    exercise_set = get_object_or_404(
+        ExerciseSet,
+        id=set_id,
+        workout_exercise=workout_exercise
+    )
+
+    if request.method == "POST":
+        form = ExerciseSetForm(
+            request.POST,
+            instance=exercise_set
+        )
+
+        if form.is_valid():
+            form.save()
+            return redirect("workout_detail", workout_id=workout.id)
+    else:
+        form = ExerciseSetForm(instance=exercise_set)
+
+    return render(request, "core/edit_exercise_set.html", {
+        "form": form,
+        "workout": workout,
+        "workout_exercise": workout_exercise,
+        "exercise_set": exercise_set
+    })
+
+
+@login_required
+def delete_exercise_set(
+    request,
+    workout_id,
+    workout_exercise_id,
+    set_id
+):
+    workout = get_object_or_404(
+        Workout,
+        id=workout_id,
+        user=request.user
+    )
+
+    workout_exercise = get_object_or_404(
+        WorkoutExercise,
+        id=workout_exercise_id,
+        workout=workout
+    )
+
+    exercise_set = get_object_or_404(
+        ExerciseSet,
+        id=set_id,
+        workout_exercise=workout_exercise
+    )
+
+    if request.method == "POST":
+        exercise_set.delete()
+
+        # Ponowne numerowanie serii po usunięciu.
+        remaining_sets = workout_exercise.sets.order_by("set_number")
+
+        for number, remaining_set in enumerate(remaining_sets, start=1):
+            if remaining_set.set_number != number:
+                remaining_set.set_number = number
+                remaining_set.save(update_fields=["set_number"])
+
+    return redirect("workout_detail", workout_id=workout.id)
