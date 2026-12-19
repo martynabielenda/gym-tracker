@@ -1,4 +1,3 @@
-
 {% extends "core/base.html" %}
 
 {% block title %}{{ workout.name }} | Gym Tracker{% endblock %}
@@ -6,27 +5,23 @@
 {% block content %}
 <div class="container mt-5 mb-5">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
         <div>
             <h1 class="fw-bold">{{ workout.name }}</h1>
             <p class="text-secondary mb-0">Szczegóły treningu</p>
         </div>
 
-        <a href="{% url 'workout_list' %}"
-           class="btn btn-outline-secondary">
+        <a href="{% url 'workout_list' %}" class="btn btn-outline-secondary">
             Wróć do treningów
         </a>
     </div>
 
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body p-4">
-
             <div class="row">
                 <div class="col-md-4 mb-3">
                     <div class="text-secondary small">Data treningu</div>
-                    <div class="fw-bold">
-                        {{ workout.workout_date|date:"d.m.Y" }}
-                    </div>
+                    <div class="fw-bold">{{ workout.workout_date|date:"d.m.Y" }}</div>
                 </div>
 
                 <div class="col-md-4 mb-3">
@@ -36,9 +31,7 @@
 
                 <div class="col-md-4 mb-3">
                     <div class="text-secondary small">Liczba ćwiczeń</div>
-                    <div class="fw-bold">
-                        {{ workout.workout_exercises.count }}
-                    </div>
+                    <div class="fw-bold">{{ workout.workout_exercises.count }}</div>
                 </div>
             </div>
 
@@ -47,25 +40,24 @@
                 <h6 class="fw-bold">Notatki do treningu</h6>
                 <p class="mb-0">{{ workout.notes }}</p>
             {% endif %}
-
         </div>
     </div>
 
     <h3 class="fw-bold mb-3">Ćwiczenia</h3>
 
     {% for workout_exercise in workout.workout_exercises.all %}
-
+        {% with exercise=workout_exercise.exercise %}
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body p-4">
 
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                     <div>
                         <h5 class="fw-bold mb-1">
-                            {{ forloop.counter }}. {{ workout_exercise.exercise.name }}
+                            {{ forloop.counter }}. {{ exercise.name }}
                         </h5>
 
                         <p class="text-secondary small mb-3">
-                            Kategoria: {{ workout_exercise.exercise.category.name }}
+                            Kategoria: {{ exercise.category.name }}
                         </p>
                     </div>
 
@@ -79,8 +71,7 @@
                               action="{% url 'delete_workout_exercise' workout.id workout_exercise.id %}"
                               onsubmit="return confirm('Czy na pewno chcesz usunąć to ćwiczenie i wszystkie jego serie?');">
                             {% csrf_token %}
-                            <button type="submit"
-                                    class="btn btn-sm btn-outline-danger">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
                                 Usuń ćwiczenie
                             </button>
                         </form>
@@ -99,8 +90,21 @@
                         <thead>
                             <tr>
                                 <th>Seria</th>
-                                <th>Powtórzenia</th>
-                                <th>Ciężar</th>
+
+                                {% if exercise.measurement_type == "strength" %}
+                                    <th>Powtórzenia</th>
+                                    <th>Ciężar</th>
+                                {% elif exercise.measurement_type == "time" %}
+                                    <th>Czas</th>
+                                {% elif exercise.measurement_type == "cardio" %}
+                                    <th>Czas (min)</th>
+                                    <th>Dystans (km)</th>
+                                    <th>Prędkość (km/h)</th>
+                                    <th>Nachylenie (%)</th>
+                                    <th>Poziom urządzenia</th>
+                                    <th>Piętra</th>
+                                {% endif %}
+
                                 <th>Akcje</th>
                             </tr>
                         </thead>
@@ -109,16 +113,55 @@
                             {% for set in workout_exercise.sets.all %}
                                 <tr>
                                     <td>{{ set.set_number }}</td>
-                                    <td>{{ set.repetitions }}</td>
-                                    <td>
-                                        {% if set.no_additional_weight %}
-                                            Bez dodatkowego ciężaru
-                                        {% elif set.weight != None %}
-                                            {{ set.weight }} kg
-                                        {% else %}
-                                            —
-                                        {% endif %}
-                                    </td>
+
+                                    {% if exercise.measurement_type == "strength" %}
+                                        <td>{{ set.repetitions|default:"—" }}</td>
+                                        <td>
+                                            {% if set.no_additional_weight %}
+                                                Bez dodatkowego ciężaru
+                                            {% elif set.weight != None %}
+                                                {{ set.weight }} kg
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+
+                                    {% elif exercise.measurement_type == "time" %}
+                                        <td>
+                                            {% if set.duration_seconds != None %}
+                                                {{ set.duration_seconds }} s
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+
+                                    {% elif exercise.measurement_type == "cardio" %}
+                                        <td>{{ set.duration_minutes|default:"—" }}</td>
+                                        <td>
+                                            {% if set.distance_km != None %}
+                                                {{ set.distance_km }}
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if set.speed_kmh != None %}
+                                                {{ set.speed_kmh }}
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if set.incline_percent != None %}
+                                                {{ set.incline_percent }}
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ set.equipment_level|default:"—" }}</td>
+                                        <td>{{ set.floors|default:"—" }}</td>
+                                    {% endif %}
+
                                     <td>
                                         <div class="d-flex gap-2">
                                             <a href="{% url 'edit_exercise_set' workout.id workout_exercise.id set.id %}"
@@ -130,8 +173,7 @@
                                                   action="{% url 'delete_exercise_set' workout.id workout_exercise.id set.id %}"
                                                   onsubmit="return confirm('Czy na pewno chcesz usunąć tę serię?');">
                                                 {% csrf_token %}
-                                                <button type="submit"
-                                                        class="btn btn-sm btn-outline-danger">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
                                                     Usuń
                                                 </button>
                                             </form>
@@ -140,7 +182,7 @@
                                 </tr>
                             {% empty %}
                                 <tr>
-                                    <td colspan="4" class="text-secondary">
+                                    <td colspan="8" class="text-secondary">
                                         Brak zapisanych serii.
                                     </td>
                                 </tr>
@@ -157,69 +199,158 @@
                       action="{% url 'add_exercise_set' workout.id workout_exercise.id %}">
                     {% csrf_token %}
 
-                    <div class="row align-items-end">
-                        <div class="col-md-3 mb-2">
-                            <label class="form-label">Powtórzenia</label>
-                            <input type="number"
-                                   name="repetitions"
-                                   class="form-control"
-                                   min="1"
-                                   required>
-                        </div>
+                    {% if exercise.measurement_type == "strength" %}
+                        <div class="row align-items-end">
+                            <div class="col-md-3 mb-2">
+                                <label class="form-label">Powtórzenia</label>
+                                <input type="number"
+                                       name="repetitions"
+                                       class="form-control"
+                                       min="1"
+                                       required>
+                            </div>
 
-                        <div class="col-md-3 mb-2">
-                            <label class="form-label">Ciężar (kg)</label>
-                            <input type="number"
-                                   name="weight"
-                                   class="form-control"
-                                   min="0"
-                                   max="9999.99"
-                                   step="0.01"
-                                   placeholder="Np. 20">
-                        </div>
+                            <div class="col-md-3 mb-2">
+                                <label class="form-label">Ciężar (kg)</label>
+                                <input type="number"
+                                       name="weight"
+                                       class="form-control"
+                                       min="0"
+                                       max="9999.99"
+                                       step="0.01"
+                                       placeholder="Np. 20">
+                            </div>
 
-                        <div class="col-md-4 mb-2">
-                            <div class="form-check">
-                                <input type="checkbox"
-                                       name="no_additional_weight"
-                                       class="form-check-input"
-                                       id="no-weight-{{ workout_exercise.id }}">
+                            <div class="col-md-4 mb-2">
+                                <div class="form-check">
+                                    <input type="checkbox"
+                                           name="no_additional_weight"
+                                           class="form-check-input"
+                                           id="no-weight-{{ workout_exercise.id }}">
 
-                                <label class="form-check-label"
-                                       for="no-weight-{{ workout_exercise.id }}">
-                                    Bez dodatkowego ciężaru
-                                </label>
+                                    <label class="form-check-label"
+                                           for="no-weight-{{ workout_exercise.id }}">
+                                        Bez dodatkowego ciężaru
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="col-md-2 mb-2">
+                                <button type="submit" class="btn btn-success w-100">
+                                    Dodaj
+                                </button>
                             </div>
                         </div>
 
-                        <div class="col-md-2 mb-2">
-                            <button type="submit"
-                                    class="btn btn-success w-100">
-                                Dodaj
-                            </button>
+                    {% elif exercise.measurement_type == "time" %}
+                        <div class="row align-items-end">
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label">Czas (sekundy)</label>
+                                <input type="number"
+                                       name="duration_seconds"
+                                       class="form-control"
+                                       min="1"
+                                       required
+                                       placeholder="Np. 60">
+                            </div>
+
+                            <div class="col-md-3 mb-2">
+                                <button type="submit" class="btn btn-success w-100">
+                                    Dodaj serię
+                                </button>
+                            </div>
                         </div>
-                    </div>
+
+                    {% elif exercise.measurement_type == "cardio" %}
+                        <div class="row align-items-end">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Czas (minuty)</label>
+                                <input type="number"
+                                       name="duration_minutes"
+                                       class="form-control"
+                                       min="0"
+                                       step="0.01"
+                                       placeholder="Np. 20">
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Dystans (km)</label>
+                                <input type="number"
+                                       name="distance_km"
+                                       class="form-control"
+                                       min="0"
+                                       step="0.01"
+                                       placeholder="Np. 5">
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Prędkość (km/h)</label>
+                                <input type="number"
+                                       name="speed_kmh"
+                                       class="form-control"
+                                       min="0"
+                                       step="0.01"
+                                       placeholder="Np. 10">
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Nachylenie (%)</label>
+                                <input type="number"
+                                       name="incline_percent"
+                                       class="form-control"
+                                       min="0"
+                                       step="0.01"
+                                       placeholder="Np. 5">
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Poziom urządzenia</label>
+                                <input type="number"
+                                       name="equipment_level"
+                                       class="form-control"
+                                       min="0"
+                                       step="1"
+                                       placeholder="Np. 8">
+                            </div>
+
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Piętra</label>
+                                <input type="number"
+                                       name="floors"
+                                       class="form-control"
+                                       min="0"
+                                       step="1"
+                                       placeholder="Np. 12">
+                            </div>
+
+                            <div class="col-12 mb-2">
+                                <button type="submit" class="btn btn-success">
+                                    Dodaj serię
+                                </button>
+                                <small class="text-secondary ms-2">
+                                    Wypełnij przynajmniej jeden parametr.
+                                </small>
+                            </div>
+                        </div>
+                    {% endif %}
                 </form>
 
             </div>
         </div>
+        {% endwith %}
 
     {% empty %}
-
         <div class="alert alert-info">
             Ten trening nie zawiera jeszcze żadnych ćwiczeń.
         </div>
-
     {% endfor %}
 
     <div class="d-flex gap-2 mb-5">
-        <a href="{% url 'edit_workout' workout.id %}"
-           class="btn btn-primary">
+        <a href="{% url 'edit_workout' workout.id %}" class="btn btn-primary">
             Edytuj trening
         </a>
 
-        <a href="{% url 'workout_list' %}"
-           class="btn btn-outline-secondary">
+        <a href="{% url 'workout_list' %}" class="btn btn-outline-secondary">
             Wróć do listy
         </a>
     </div>

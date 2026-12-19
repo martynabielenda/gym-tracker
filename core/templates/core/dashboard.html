@@ -1,4 +1,3 @@
-
 {% extends "core/base.html" %}
 
 {% block title %}Mój panel | Gym Tracker{% endblock %}
@@ -187,7 +186,7 @@
         <div class="mb-4">
             <h4 class="fw-bold mb-2">Progres w wybranym ćwiczeniu</h4>
             <p class="text-secondary mb-0">
-                Sprawdzaj swoje rekordy, liczbę powtórzeń i objętość treningową.
+                Analizuj postępy dopasowane do rodzaju ćwiczenia.
                 Dane obejmują całą historię Twoich treningów.
             </p>
         </div>
@@ -242,59 +241,114 @@
                 <!-- Karty statystyk ćwiczenia -->
                 <div class="row g-3 mb-4">
 
-                    <div class="col-md-6 col-lg-3">
-                        <div class="card bg-light border-0 h-100">
-                            <div class="card-body">
-                                <h6 class="text-secondary">Rekord osobisty</h6>
+                    {% if selected_exercise.measurement_type == "strength" %}
 
-                                <h3 class="fw-bold mb-0">
-                                    {% if personal_record != None %}
-                                        {{ personal_record|floatformat:2 }} kg
-                                    {% else %}
-                                        —
-                                    {% endif %}
-                                </h3>
+                        <div class="col-md-6 col-lg-3">
+                            <div class="card bg-light border-0 h-100">
+                                <div class="card-body">
+                                    <h6 class="text-secondary">Rekord osobisty</h6>
+                                    <h3 class="fw-bold mb-0">
+                                        {% if personal_record != None %}
+                                            {{ personal_record|floatformat:2 }} kg
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </h3>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="col-md-6 col-lg-3">
-                        <div class="card bg-light border-0 h-100">
-                            <div class="card-body">
-                                <h6 class="text-secondary">Najwięcej powtórzeń</h6>
-
-                                <h3 class="fw-bold mb-0">
-                                    {% if highest_repetitions != None %}
-                                        {{ highest_repetitions }}
-                                    {% else %}
-                                        —
-                                    {% endif %}
-                                </h3>
+                        <div class="col-md-6 col-lg-3">
+                            <div class="card bg-light border-0 h-100">
+                                <div class="card-body">
+                                    <h6 class="text-secondary">Najwięcej powtórzeń</h6>
+                                    <h3 class="fw-bold mb-0">
+                                        {% if highest_repetitions != None %}
+                                            {{ highest_repetitions }}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </h3>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="col-md-6 col-lg-3">
-                        <div class="card bg-light border-0 h-100">
-                            <div class="card-body">
-                                <h6 class="text-secondary">Objętość treningowa</h6>
-
-                                <h3 class="fw-bold mb-0">
-                                    {{ total_training_volume|floatformat:2 }} kg
-                                </h3>
-
-                                <small class="text-secondary">
-                                    Suma ciężarów × powtórzeń
-                                </small>
+                        <div class="col-md-6 col-lg-3">
+                            <div class="card bg-light border-0 h-100">
+                                <div class="card-body">
+                                    <h6 class="text-secondary">Objętość treningowa</h6>
+                                    <h3 class="fw-bold mb-0">
+                                        {{ total_training_volume|floatformat:2 }} kg
+                                    </h3>
+                                    <small class="text-secondary">
+                                        Suma ciężarów × powtórzeń
+                                    </small>
+                                </div>
                             </div>
                         </div>
-                    </div>
+
+                    {% elif selected_exercise.measurement_type == "time" %}
+
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card bg-light border-0 h-100">
+                                <div class="card-body">
+                                    <h6 class="text-secondary">Najlepszy czas</h6>
+                                    <h3 class="fw-bold mb-0">
+                                        {% if best_duration_seconds != None %}
+                                            {{ best_duration_seconds }} s
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </h3>
+                                </div>
+                            </div>
+                        </div>
+
+                    {% elif selected_exercise.measurement_type == "cardio" %}
+
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card bg-light border-0 h-100">
+                                <div class="card-body">
+                                    <h6 class="text-secondary">Łączny dystans</h6>
+                                    <h3 class="fw-bold mb-0">
+                                        {{ total_cardio_distance|floatformat:2 }} km
+                                    </h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card bg-light border-0 h-100">
+                                <div class="card-body">
+                                    <h6 class="text-secondary">Najwyższa prędkość</h6>
+                                    <h3 class="fw-bold mb-0">
+                                        {% if best_cardio_speed != None %}
+                                            {{ best_cardio_speed|floatformat:2 }} km/h
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 col-lg-4">
+                            <div class="card bg-light border-0 h-100">
+                                <div class="card-body">
+                                    <h6 class="text-secondary">Łączny czas cardio</h6>
+                                    <h3 class="fw-bold mb-0">
+                                        {{ total_cardio_duration }} min
+                                    </h3>
+                                </div>
+                            </div>
+                        </div>
+
+                    {% endif %}
 
                     <div class="col-md-6 col-lg-3">
                         <div class="card bg-light border-0 h-100">
                             <div class="card-body">
                                 <h6 class="text-secondary">Liczba treningów</h6>
-
                                 <h3 class="fw-bold mb-0">
                                     {{ exercise_sessions_count }}
                                 </h3>
@@ -307,7 +361,13 @@
                 <!-- Wykres progresu -->
                 <div class="mt-4">
                     <h5 class="fw-bold mb-3">
-                        Zmiana maksymalnego ciężaru w czasie
+                        {% if selected_exercise.measurement_type == "strength" %}
+                            Zmiana maksymalnego ciężaru w czasie
+                        {% elif selected_exercise.measurement_type == "time" %}
+                            Zmiana najlepszego czasu w czasie
+                        {% elif selected_exercise.measurement_type == "cardio" %}
+                            Zmiana pokonanego dystansu w czasie
+                        {% endif %}
                     </h5>
 
                     {% if exercise_chart_labels %}
@@ -319,8 +379,14 @@
                     {% else %}
 
                         <div class="alert alert-info mb-0">
-                            Nie ma jeszcze zapisanych serii z dodatkowym
-                            obciążeniem dla tego ćwiczenia.
+                            {% if selected_exercise.measurement_type == "strength" %}
+                                Nie ma jeszcze zapisanych serii z dodatkowym
+                                obciążeniem dla tego ćwiczenia.
+                            {% elif selected_exercise.measurement_type == "time" %}
+                                Nie ma jeszcze zapisanych czasów dla tego ćwiczenia.
+                            {% elif selected_exercise.measurement_type == "cardio" %}
+                                Nie ma jeszcze zapisanych dystansów dla tego ćwiczenia.
+                            {% endif %}
                         </div>
 
                     {% endif %}
@@ -423,9 +489,11 @@
     const customButton = document.getElementById("custom-period-button");
     const customFields = document.getElementById("custom-date-fields");
 
-    customButton.addEventListener("click", function () {
-        customFields.classList.toggle("d-none");
-    });
+    if (customButton && customFields) {
+        customButton.addEventListener("click", function () {
+            customFields.classList.toggle("d-none");
+        });
+    }
 
     // Wykres aktywności treningowej
     const labels = JSON.parse(
@@ -499,6 +567,22 @@
             document.getElementById("exercise-chart-values").textContent
         );
 
+        const measurementType = "{{ selected_exercise.measurement_type|escapejs }}";
+
+        let datasetLabel = "";
+        let yAxisLabel = "";
+
+        if (measurementType === "strength") {
+            datasetLabel = "Maksymalny ciężar w treningu (kg)";
+            yAxisLabel = "Ciężar (kg)";
+        } else if (measurementType === "time") {
+            datasetLabel = "Najkrótszy czas w treningu (s)";
+            yAxisLabel = "Czas (s)";
+        } else if (measurementType === "cardio") {
+            datasetLabel = "Dystans w treningu (km)";
+            yAxisLabel = "Dystans (km)";
+        }
+
         new Chart(exerciseChartCanvas, {
             type: "line",
 
@@ -506,7 +590,7 @@
                 labels: exerciseLabels,
 
                 datasets: [{
-                    label: "Maksymalny ciężar w treningu (kg)",
+                    label: datasetLabel,
                     data: exerciseValues,
                     borderWidth: 3,
                     tension: 0.3,
@@ -520,10 +604,10 @@
 
                 scales: {
                     y: {
-                        beginAtZero: true,
+                        beginAtZero: measurementType !== "time",
                         title: {
                             display: true,
-                            text: "Ciężar (kg)"
+                            text: yAxisLabel
                         }
                     },
 

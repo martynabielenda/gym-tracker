@@ -1,5 +1,6 @@
-
 {% extends "core/base.html" %}
+
+{% block title %}Edytuj ćwiczenie | Gym Tracker{% endblock %}
 
 {% block content %}
 <div class="container py-4">
@@ -27,15 +28,11 @@
                         {{ field }}
 
                         {% if field.help_text %}
-                            <div class="form-text">
-                                {{ field.help_text }}
-                            </div>
+                            <div class="form-text">{{ field.help_text }}</div>
                         {% endif %}
 
                         {% for error in field.errors %}
-                            <div class="text-danger small">
-                                {{ error }}
-                            </div>
+                            <div class="text-danger small">{{ error }}</div>
                         {% endfor %}
                     </div>
                 {% endfor %}
@@ -48,7 +45,17 @@
 
                 <hr>
 
-                <h5 class="mb-3">Serie ćwiczenia</h5>
+                <h5 class="mb-2">Serie ćwiczenia</h5>
+
+                <p class="text-secondary small">
+                    {% if plan_exercise.exercise.measurement_type == "strength" %}
+                        Uzupełnij liczbę powtórzeń i opcjonalnie sugerowany ciężar.
+                    {% elif plan_exercise.exercise.measurement_type == "time" %}
+                        Uzupełnij docelowy czas wykonania ćwiczenia.
+                    {% elif plan_exercise.exercise.measurement_type == "cardio" %}
+                        Uzupełnij przynajmniej jeden parametr cardio.
+                    {% endif %}
+                </p>
 
                 {{ set_formset.management_form }}
 
@@ -69,7 +76,8 @@
 
                             {% for field in set_form.visible_fields %}
                                 {% if field.name != "DELETE" %}
-                                    <div class="mb-3">
+                                    <div class="mb-3"
+                                         data-set-field="{{ field.name }}">
                                         <label for="{{ field.id_for_label }}"
                                                class="form-label">
                                             {{ field.label }}
@@ -109,7 +117,8 @@
 
                         {% for field in set_formset.empty_form.visible_fields %}
                             {% if field.name != "DELETE" %}
-                                <div class="mb-3">
+                                <div class="mb-3"
+                                     data-set-field="{{ field.name }}">
                                     <label for="{{ field.id_for_label }}"
                                            class="form-label">
                                         {{ field.label }}
@@ -160,6 +169,40 @@ document.addEventListener("DOMContentLoaded", function () {
     const emptyTemplate = document.getElementById("empty-set-form");
     const totalForms = document.getElementById("id_sets-TOTAL_FORMS");
 
+    const measurementType = "{{ plan_exercise.exercise.measurement_type }}";
+
+    const fieldsByType = {
+        strength: ["repetitions", "suggested_weight"],
+        time: ["duration_seconds"],
+        cardio: [
+            "duration_minutes",
+            "distance_km",
+            "speed_kmh",
+            "incline_percent",
+            "equipment_level",
+            "floors"
+        ]
+    };
+
+    function updateSetFields() {
+        const visibleFields = fieldsByType[measurementType] || [];
+
+        document.querySelectorAll("[data-set-field]").forEach(function (wrapper) {
+            const fieldName = wrapper.dataset.setField;
+            const shouldShow = visibleFields.includes(fieldName);
+
+            wrapper.hidden = !shouldShow;
+
+            const input = wrapper.querySelector("input, select, textarea");
+
+            if (input) {
+                input.disabled = !shouldShow;
+            }
+        });
+    }
+
+    updateSetFields();
+
     if (!addButton || !container || !emptyTemplate || !totalForms) {
         return;
     }
@@ -173,17 +216,17 @@ document.addEventListener("DOMContentLoaded", function () {
         );
 
         container.insertAdjacentHTML("beforeend", newFormHtml);
-
         totalForms.value = formIndex + 1;
 
         const forms = container.querySelectorAll(".set-form");
         const lastForm = forms[forms.length - 1];
-
         const heading = lastForm.querySelector("h6");
 
         if (heading) {
             heading.textContent = "Seria " + forms.length;
         }
+
+        updateSetFields();
     });
 });
 </script>

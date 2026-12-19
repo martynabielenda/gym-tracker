@@ -12,6 +12,48 @@ document.addEventListener("DOMContentLoaded", function () {
         exerciseTemplate.content.querySelectorAll("option")
     );
 
+    function updateSetFields() {
+        const selectedOption = exerciseSelect.selectedOptions[0];
+        const measurementType = selectedOption
+            ? selectedOption.dataset.measurementType
+            : null;
+
+        document.querySelectorAll("[data-set-field]").forEach(function (wrapper) {
+            const fieldName = wrapper.dataset.setField;
+
+            let shouldShow = false;
+
+            if (measurementType === "strength") {
+                shouldShow = [
+                    "repetitions",
+                    "suggested_weight"
+                ].includes(fieldName);
+            } else if (measurementType === "time") {
+                shouldShow = [
+                    "duration_seconds"
+                ].includes(fieldName);
+            } else if (measurementType === "cardio") {
+                shouldShow = [
+                    "duration_minutes",
+                    "distance_km",
+                    "speed_kmh",
+                    "incline_percent",
+                    "equipment_level",
+                    "floors"
+                ].includes(fieldName);
+            }
+
+            wrapper.hidden = !shouldShow;
+
+            const input = wrapper.querySelector("input, select, textarea");
+
+            if (input) {
+                input.disabled = !shouldShow;
+                input.required = false;
+            }
+        });
+    }
+
     function updateExercises() {
         const selectedCategory = categorySelect.value;
 
@@ -24,6 +66,7 @@ document.addEventListener("DOMContentLoaded", function () {
             placeholder.textContent = "Najpierw wybierz kategorię";
             exerciseSelect.appendChild(placeholder);
             exerciseSelect.disabled = true;
+            updateSetFields();
             return;
         }
 
@@ -43,9 +86,12 @@ document.addEventListener("DOMContentLoaded", function () {
         if (matchingExercises.length === 0) {
             placeholder.textContent = "Brak ćwiczeń w tej kategorii";
         }
+
+        updateSetFields();
     }
 
     categorySelect.addEventListener("change", updateExercises);
+    exerciseSelect.addEventListener("change", updateSetFields);
 
     updateExercises();
 });

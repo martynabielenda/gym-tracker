@@ -1,89 +1,212 @@
-
 <!doctype html>
 <html lang="pl">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
     <title>{% block title %}Gym Tracker{% endblock %}</title>
 
     <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <style>
+        .navbar {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .navbar-brand {
+            font-size: 1.3rem;
+            letter-spacing: 0.5px;
+        }
+
+        .navbar .nav-link {
+            padding: 0.65rem 0.85rem;
+            border-radius: 6px;
+            margin: 0 2px;
+            transition: background-color 0.2s ease;
+        }
+
+        .navbar .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .navbar .nav-link.active {
+            background-color: #0d6efd;
+            color: white !important;
+            font-weight: 600;
+        }
+
+        .navbar .dropdown-menu {
+            border: none;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .navbar .dropdown-item.active {
+            background-color: #0d6efd;
+        }
+
+        @media (max-width: 991px) {
+            .navbar .nav-link {
+                margin: 2px 0;
+            }
+
+            .navbar-nav {
+                padding-top: 10px;
+            }
+        }
+    </style>
 
     {% block extra_css %}{% endblock %}
-  </head>
+</head>
 
-  <body class="bg-light">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-      <div class="container">
-        <a class="navbar-brand fw-bold" href="/">Gym Tracker</a>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+    <div class="container">
+
+        <a class="navbar-brand fw-bold"
+           href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'home' %}{% endif %}">
+            Gym Tracker
+        </a>
 
         <button
-          class="navbar-toggler"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#navbarContent"
-          aria-controls="navbarContent"
-          aria-expanded="false"
-          aria-label="Przełącz nawigację"
+            class="navbar-toggler"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#navbarContent"
+            aria-controls="navbarContent"
+            aria-expanded="false"
+            aria-label="Przełącz nawigację"
         >
-          <span class="navbar-toggler-icon"></span>
+            <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="navbarContent">
-          <ul class="navbar-nav ms-auto">
-            <li class="nav-item">
-              <a class="nav-link" href="/">Strona główna</a>
-            </li>
 
             {% if user.is_authenticated %}
-              <li class="nav-item">
-                <span class="nav-link text-white">
-                  Witaj, {{ user.username }}!
-                </span>
-              </li>
 
-              <li class="nav-item">
-                <form method="post" action="{% url 'logout' %}">
-                  {% csrf_token %}
-                  <button type="submit" class="btn btn-outline-light btn-sm mt-1">
-                    Wyloguj się
-                  </button>
-                </form>
-              </li>
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+                           href="{% url 'dashboard' %}">
+                            Panel główny
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'workout_list' or request.resolver_match.url_name == 'workout_detail' or request.resolver_match.url_name == 'add_workout' or request.resolver_match.url_name == 'edit_workout' %}active{% endif %}"
+                           href="{% url 'workout_list' %}">
+                            Moje treningi
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'exercise_list' or request.resolver_match.url_name == 'add_exercise' or request.resolver_match.url_name == 'edit_exercise' %}active{% endif %}"
+                           href="{% url 'exercise_list' %}">
+                            Moje ćwiczenia
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'workout_plan_list' or request.resolver_match.url_name == 'workout_plan_detail' or request.resolver_match.url_name == 'add_workout_plan' or request.resolver_match.url_name == 'edit_workout_plan' or request.resolver_match.url_name == 'add_workout_plan_exercise' or request.resolver_match.url_name == 'edit_workout_plan_exercise' %}active{% endif %}"
+                           href="{% url 'workout_plan_list' %}">
+                            📋 Plany treningowe
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link {% if 'calendar' in request.resolver_match.url_name or 'planned_workout' in request.resolver_match.url_name %}active{% endif %}"
+                           href="{% url 'workout_calendar' %}">
+                            📅 Kalendarz
+                        </a>
+                    </li>
+
+                </ul>
+
+                <ul class="navbar-nav align-items-lg-center">
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle"
+                           href="#"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            👤 {{ user.username }}
+                        </a>
+
+                        <ul class="dropdown-menu dropdown-menu-end">
+
+                            <li>
+                                <a class="dropdown-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
+                                   href="{% url 'dashboard' %}">
+                                    📊 Statystyki
+                                </a>
+                            </li>
+
+                            {% if user.is_staff %}
+                                <li>
+                                    <a class="dropdown-item"
+                                       href="/admin/">
+                                        ⚙️ Panel administratora
+                                    </a>
+                                </li>
+                            {% endif %}
+
+                            <li><hr class="dropdown-divider"></li>
+
+                            <li>
+                                <form method="post" action="{% url 'logout' %}">
+                                    {% csrf_token %}
+                                    <button type="submit"
+                                            class="dropdown-item text-danger">
+                                        Wyloguj się
+                                    </button>
+                                </form>
+                            </li>
+
+                        </ul>
+                    </li>
+
+                </ul>
+
             {% else %}
-              <li class="nav-item">
-                <a class="nav-link" href="{% url 'login' %}">
-                  Zaloguj się
-                </a>
-              </li>
 
-              <li class="nav-item">
-                <a class="nav-link" href="{% url 'register' %}">
-                  Zarejestruj się
-                </a>
-              </li>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'home' %}">
+                            Strona główna
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'login' %}">
+                            Zaloguj się
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'register' %}">
+                            Zarejestruj się
+                        </a>
+                    </li>
+                </ul>
+
             {% endif %}
 
-            {% if user.is_staff %}
-              <li class="nav-item">
-                <a class="nav-link" href="/admin/">
-                  Panel administratora
-                </a>
-              </li>
-            {% endif %}
-          </ul>
         </div>
-      </div>
-    </nav>
+    </div>
+</nav>
 
-    <main class="container py-5">
-      {% block content %}{% endblock %}
-    </main>
+<main class="container py-4">
+    {% block content %}{% endblock %}
+</main>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 
-    {% block extra_js %}{% endblock %}
-  </body>
+{% block extra_js %}{% endblock %}
+
+</body>
 </html>

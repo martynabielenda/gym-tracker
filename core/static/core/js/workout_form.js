@@ -1,4 +1,3 @@
-
 const addExerciseButton = document.getElementById("add-exercise");
 const exercisesContainer = document.getElementById("exercises-container");
 const exerciseOptionsTemplate = document.getElementById("exercise-options-template");
@@ -6,13 +5,11 @@ const categoryOptionsTemplate = document.getElementById("category-options-templa
 
 let exerciseCounter = 0;
 
-
 addExerciseButton.addEventListener("click", function () {
     const exerciseId = exerciseCounter++;
 
     const exerciseCard = document.createElement("div");
     exerciseCard.classList.add("card", "mb-4", "exercise-card");
-
     exerciseCard.dataset.exerciseId = exerciseId;
 
     exerciseCard.innerHTML = `
@@ -89,10 +86,13 @@ addExerciseButton.addEventListener("click", function () {
 
         if (!selectedCategory) {
             exerciseSelect.disabled = true;
+            exerciseCard.dataset.measurementType = "";
+            exerciseCard.querySelector(".sets-container").innerHTML = "";
             return;
         }
 
-        const allExercises = exerciseOptionsTemplate.content.querySelectorAll("option");
+        const allExercises =
+            exerciseOptionsTemplate.content.querySelectorAll("option");
 
         allExercises.forEach(function (option) {
             if (option.dataset.category === selectedCategory) {
@@ -101,77 +101,197 @@ addExerciseButton.addEventListener("click", function () {
         });
 
         exerciseSelect.disabled = false;
+        exerciseCard.dataset.measurementType = "";
+        exerciseCard.querySelector(".sets-container").innerHTML = "";
     });
 
+    exerciseSelect.addEventListener("change", function () {
+        const selectedOption =
+            exerciseSelect.options[exerciseSelect.selectedIndex];
 
-    exerciseCard.querySelector(".remove-exercise").addEventListener("click", function () {
-        exerciseCard.remove();
-        updateExerciseNumbers();
+        const measurementType =
+            selectedOption.dataset.measurementType || "";
+
+        exerciseCard.dataset.measurementType = measurementType;
+
+        const setsContainer = exerciseCard.querySelector(".sets-container");
+        setsContainer.innerHTML = "";
+        setsContainer.dataset.nextSetId = "0";
+
+        if (exerciseSelect.value) {
+            addSet(exerciseCard);
+        }
     });
 
+    exerciseCard.querySelector(".remove-exercise").addEventListener(
+        "click",
+        function () {
+            exerciseCard.remove();
+            updateExerciseNumbers();
+        }
+    );
 
-    exerciseCard.querySelector(".add-set").addEventListener("click", function () {
-        addSet(exerciseCard);
-    });
+    exerciseCard.querySelector(".add-set").addEventListener(
+        "click",
+        function () {
+            if (!exerciseCard.dataset.measurementType) {
+                alert("Najpierw wybierz ćwiczenie.");
+                return;
+            }
 
-    addSet(exerciseCard);
+            addSet(exerciseCard);
+        }
+    );
+
     updateExerciseNumbers();
 });
 
 
 function addSet(exerciseCard) {
     const setsContainer = exerciseCard.querySelector(".sets-container");
-
     const exerciseId = exerciseCard.dataset.exerciseId;
+    const measurementType = exerciseCard.dataset.measurementType;
+
+    if (!measurementType) {
+        return;
+    }
 
     const setId = Number(setsContainer.dataset.nextSetId || "0");
     setsContainer.dataset.nextSetId = String(setId + 1);
 
     const setRow = document.createElement("div");
-    setRow.classList.add("row", "mb-3", "align-items-end", "set-row");
+    setRow.classList.add("card", "card-body", "mb-3", "set-row");
+
+    let fieldsHTML = "";
+
+    if (measurementType === "strength") {
+        fieldsHTML = `
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Powtórzenia</label>
+                    <input type="number"
+                           name="repetitions_${exerciseId}_${setId}"
+                           class="form-control"
+                           min="1"
+                           required
+                           placeholder="Liczba powtórzeń">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Ciężar (kg)</label>
+                    <input type="number"
+                           name="weight_${exerciseId}_${setId}"
+                           class="form-control weight-input"
+                           min="0"
+                           step="0.01"
+                           placeholder="Np. 40">
+                </div>
+
+                <div class="col-md-4 d-flex align-items-end">
+                    <div class="form-check mb-2">
+                        <input type="checkbox"
+                               name="no_additional_weight_${exerciseId}_${setId}"
+                               class="form-check-input no-additional-weight-input">
+
+                        <label class="form-check-label">
+                            Bez dodatkowego ciężaru
+                        </label>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    if (measurementType === "time") {
+        fieldsHTML = `
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Czas (sekundy)</label>
+                    <input type="number"
+                           name="duration_seconds_${exerciseId}_${setId}"
+                           class="form-control"
+                           min="1"
+                           required
+                           placeholder="Np. 60">
+                </div>
+            </div>
+        `;
+    }
+
+    if (measurementType === "cardio") {
+        fieldsHTML = `
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Czas (minuty)</label>
+                    <input type="number"
+                           name="duration_minutes_${exerciseId}_${setId}"
+                           class="form-control"
+                           min="1"
+                           placeholder="Np. 30">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Dystans (km)</label>
+                    <input type="number"
+                           name="distance_km_${exerciseId}_${setId}"
+                           class="form-control"
+                           min="0"
+                           step="0.01"
+                           placeholder="Np. 5">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Prędkość (km/h)</label>
+                    <input type="number"
+                           name="speed_kmh_${exerciseId}_${setId}"
+                           class="form-control"
+                           min="0"
+                           step="0.01"
+                           placeholder="Np. 10">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Nachylenie (%)</label>
+                    <input type="number"
+                           name="incline_percent_${exerciseId}_${setId}"
+                           class="form-control"
+                           min="0"
+                           step="0.01"
+                           placeholder="Np. 5">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Poziom urządzenia</label>
+                    <input type="number"
+                           name="equipment_level_${exerciseId}_${setId}"
+                           class="form-control"
+                           min="0"
+                           placeholder="Np. 7">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Piętra</label>
+                    <input type="number"
+                           name="floors_${exerciseId}_${setId}"
+                           class="form-control"
+                           min="0"
+                           placeholder="Np. 12">
+                </div>
+            </div>
+        `;
+    }
 
     setRow.innerHTML = `
-        <div class="col-md-3">
-            <label class="form-label set-label"></label>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <strong class="set-label"></strong>
 
-            <input type="number"
-                   name="repetitions_${exerciseId}_${setId}"
-                   class="form-control repetitions-input"
-                   min="1"
-                   placeholder="Powtórzenia"
-                   required>
-        </div>
-
-        <div class="col-md-3">
-            <label class="form-label">Ciężar (kg)</label>
-
-            <input type="number"
-                   name="weight_${exerciseId}_${setId}"
-                   class="form-control weight-input"
-                   min="0"
-                   step="0.5"
-                   placeholder="Np. 40"
-                   required>
-        </div>
-
-        <div class="col-md-3">
-            <div class="form-check mb-2">
-                <input type="checkbox"
-                       name="no_additional_weight_${exerciseId}_${setId}"
-                       class="form-check-input no-additional-weight-input">
-
-                <label class="form-check-label">
-                    Bez dodatkowego ciężaru
-                </label>
-            </div>
-        </div>
-
-        <div class="col-md-3">
             <button type="button"
                     class="btn btn-outline-danger btn-sm remove-set">
                 Usuń serię
             </button>
         </div>
+
+        ${fieldsHTML}
     `;
 
     setsContainer.appendChild(setRow);
@@ -179,19 +299,24 @@ function addSet(exerciseCard) {
     const checkbox = setRow.querySelector(".no-additional-weight-input");
     const weightInput = setRow.querySelector(".weight-input");
 
-    checkbox.addEventListener("change", function () {
-        weightInput.disabled = checkbox.checked;
-        weightInput.required = !checkbox.checked;
+    if (checkbox && weightInput) {
+        checkbox.addEventListener("change", function () {
+            weightInput.disabled = checkbox.checked;
+            weightInput.required = !checkbox.checked;
 
-        if (checkbox.checked) {
-            weightInput.value = "";
+            if (checkbox.checked) {
+                weightInput.value = "";
+            }
+        });
+    }
+
+    setRow.querySelector(".remove-set").addEventListener(
+        "click",
+        function () {
+            setRow.remove();
+            updateSetNumbers(setsContainer);
         }
-    });
-
-    setRow.querySelector(".remove-set").addEventListener("click", function () {
-        setRow.remove();
-        updateSetNumbers(setsContainer);
-    });
+    );
 
     updateSetNumbers(setsContainer);
 }
@@ -201,15 +326,18 @@ function updateSetNumbers(setsContainer) {
     const sets = setsContainer.querySelectorAll(".set-row");
 
     sets.forEach((set, index) => {
-        set.querySelector(".set-label").textContent = `Seria ${index + 1}`;
+        set.querySelector(".set-label").textContent =
+            `Seria ${index + 1}`;
     });
 }
 
 
 function updateExerciseNumbers() {
-    const cards = exercisesContainer.querySelectorAll(".exercise-card");
+    const cards =
+        exercisesContainer.querySelectorAll(".exercise-card");
 
     cards.forEach((card, index) => {
-        card.querySelector("h5").textContent = `Ćwiczenie ${index + 1}`;
+        card.querySelector("h5").textContent =
+            `Ćwiczenie ${index + 1}`;
     });
 }

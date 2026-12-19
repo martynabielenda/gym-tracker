@@ -1,4 +1,3 @@
-
 {% extends "core/base.html" %}
 {% load static %}
 
@@ -33,6 +32,12 @@
                             </div>
                         {% endfor %}
 
+                        {% for error in form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {{ error }}
+                            </div>
+                        {% endfor %}
+
                         <hr class="my-4">
 
                         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -45,25 +50,24 @@
                             </button>
                         </div>
 
-                        <div id="exercises-container">
-                            <!-- Tutaj JavaScript doda ćwiczenia -->
-                        </div>
+                        <div id="exercises-container"></div>
 
                         <template id="exercise-options-template">
                             {% for exercise in available_exercises %}
                                 <option
                                     value="{{ exercise.id }}"
-                                    data-category="{{ exercise.category_id }}">
+                                    data-category="{{ exercise.category_id }}"
+                                    data-measurement-type="{{ exercise.measurement_type }}">
                                     {{ exercise.name }}
                                 </option>
                             {% endfor %}
                         </template>
 
                         <template id="category-options-template">
-                            {% for category in available_exercises %}
-                                {% ifchanged category.category_id %}
-                                    <option value="{{ category.category_id }}">
-                                        {{ category.category.name }}
+                            {% for exercise in available_exercises %}
+                                {% ifchanged exercise.category_id %}
+                                    <option value="{{ exercise.category_id }}">
+                                        {{ exercise.category.name }}
                                     </option>
                                 {% endifchanged %}
                             {% endfor %}
