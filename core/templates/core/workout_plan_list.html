@@ -1,8 +1,11 @@
+
 {% extends "core/base.html" %}
+
+{% block title %}Moje plany treningowe | Gym Tracker{% endblock %}
 
 {% block content %}
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
         <div>
             <h1 class="mb-1">Moje plany treningowe</h1>
             <p class="text-muted mb-0">
@@ -10,9 +13,15 @@
             </p>
         </div>
 
-        <a href="{% url 'add_workout_plan' %}" class="btn btn-primary">
-            Dodaj plan
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'workout_calendar' %}" class="btn btn-outline-primary">
+                Kalendarz treningów
+            </a>
+
+            <a href="{% url 'add_workout_plan' %}" class="btn btn-primary">
+                + Dodaj plan
+            </a>
+        </div>
     </div>
 
     {% if plans %}
@@ -56,9 +65,16 @@
                 <p class="text-muted">
                     Utwórz pierwszy plan i dodaj do niego ćwiczenia.
                 </p>
-                <a href="{% url 'add_workout_plan' %}" class="btn btn-primary">
-                    Utwórz pierwszy plan
-                </a>
+
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a href="{% url 'add_workout_plan' %}" class="btn btn-primary">
+                        Utwórz pierwszy plan
+                    </a>
+
+                    <a href="{% url 'workout_calendar' %}" class="btn btn-outline-primary">
+                        Przejdź do kalendarza
+                    </a>
+                </div>
             </div>
         </div>
     {% endif %}

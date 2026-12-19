@@ -1,0 +1,222 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Kalendarz treningów | Gym Tracker{% endblock %}
+
+{% block extra_css %}
+<style>
+  .calendar-table {
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 5px;
+  }
+
+  .calendar-table th {
+    text-align: center;
+    padding: 12px 4px;
+    color: #6c757d;
+    font-size: 0.9rem;
+  }
+
+  .calendar-day {
+    height: 145px;
+    vertical-align: top;
+    background: white;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 8px !important;
+  }
+
+  .calendar-day.today {
+    border: 2px solid #0d6efd;
+  }
+
+  .calendar-day.empty {
+    background: transparent;
+    border: none;
+  }
+
+  .day-number {
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .calendar-event {
+    display: block;
+    font-size: 0.75rem;
+    padding: 5px 6px;
+    margin-bottom: 5px;
+    border-radius: 5px;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .status-planned {
+    background: #cff4fc;
+    color: #055160;
+  }
+
+  .status-completed {
+    background: #d1e7dd;
+    color: #0f5132;
+  }
+
+  .status-skipped {
+    background: #f8d7da;
+    color: #842029;
+  }
+
+  .add-day-link {
+    display: inline-block;
+    font-size: 0.75rem;
+    text-decoration: none;
+    color: #0d6efd;
+    margin-top: 3px;
+  }
+
+  @media (max-width: 767px) {
+    .calendar-table {
+      border-spacing: 2px;
+    }
+
+    .calendar-day {
+      height: 110px;
+      padding: 4px !important;
+    }
+
+    .calendar-event {
+      font-size: 0.65rem;
+      padding: 3px;
+    }
+
+    .calendar-table th {
+      font-size: 0.7rem;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+      <h1 class="fw-bold mb-1">Kalendarz treningów</h1>
+      <p class="text-muted mb-0">
+        Zaplanuj swoje treningi i śledź postępy.
+      </p>
+    </div>
+
+    <a href="{% url 'add_planned_workout' %}" class="btn btn-primary">
+      + Dodaj trening
+    </a>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <a
+          href="{% url 'workout_calendar' %}?year={{ previous_year }}&month={{ previous_month }}"
+          class="btn btn-outline-secondary btn-sm"
+        >
+          &larr; Poprzedni
+        </a>
+
+        <h2 class="h4 fw-bold mb-0 text-center">
+          {{ month_name }} {{ year }}
+        </h2>
+
+        <a
+          href="{% url 'workout_calendar' %}?year={{ next_year }}&month={{ next_month }}"
+          class="btn btn-outline-secondary btn-sm"
+        >
+          Następny &rarr;
+        </a>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table calendar-table mb-0">
+          <thead>
+            <tr>
+              <th>Pon</th>
+              <th>Wt</th>
+              <th>Śr</th>
+              <th>Czw</th>
+              <th>Pt</th>
+              <th>Sob</th>
+              <th>Nd</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for week in calendar_weeks %}
+              <tr>
+                {% for day in week %}
+                  {% if day.day %}
+                    <td class="calendar-day {% if day.date == today %}today{% endif %}">
+                      <div class="day-number">
+                        {{ day.day }}
+                      </div>
+
+                      {% for workout in day.workouts %}
+                        <a
+                          href="{% url 'edit_planned_workout' workout.id %}"
+                          class="calendar-event status-{{ workout.status }}"
+                          title="Edytuj trening"
+                        >
+                          {% if workout.time %}
+                            <strong>{{ workout.time|time:"H:i" }}</strong>
+                            -
+                          {% endif %}
+
+                          {{ workout.workout_plan.name }}
+
+                          {% if workout.status == "completed" %}
+                            ✓
+                          {% elif workout.status == "skipped" %}
+                            ✕
+                          {% endif %}
+                        </a>
+                      {% endfor %}
+
+                      <a
+                        href="{% url 'add_planned_workout' %}?date={{ day.date|date:'Y-m-d' }}"
+                        class="add-day-link"
+                      >
+                        + Dodaj
+                      </a>
+                    </td>
+                  {% else %}
+                    <td class="calendar-day empty"></td>
+                  {% endif %}
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <hr class="my-4">
+
+      <div class="d-flex flex-wrap gap-3 small">
+        <span>
+          <span class="badge status-planned"> </span>
+          Zaplanowany
+        </span>
+
+        <span>
+          <span class="badge status-completed"> </span>
+          Wykonany
+        </span>
+
+        <span>
+          <span class="badge status-skipped"> </span>
+          Pominięty
+        </span>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

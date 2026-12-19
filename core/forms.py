@@ -13,6 +13,7 @@ from core.models import (
     WorkoutPlan,
     WorkoutPlanExercise,
     WorkoutPlanSet,
+    PlannedWorkout,
 )
 
 
@@ -156,6 +157,36 @@ class WorkoutPlanForm(forms.ModelForm):
             }),
         }
 
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop("user", None)
+        super().__init__(*args, **kwargs)
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+
+        if not self.user:
+            raise forms.ValidationError(
+                "Nie udało się ustalić użytkownika."
+            )
+
+        existing_plans = WorkoutPlan.objects.filter(
+            user=self.user,
+            name__iexact=name,
+        )
+
+        if self.instance.pk:
+            existing_plans = existing_plans.exclude(
+                pk=self.instance.pk
+            )
+
+        if existing_plans.exists():
+            raise forms.ValidationError(
+                "Masz już plan treningowy o tej nazwie. Wybierz inną nazwę."
+            )
+
+        return name
+
+
 
 class WorkoutPlanExerciseForm(forms.ModelForm):
     class Meta:
@@ -186,7 +217,6 @@ class WorkoutPlanExerciseForm(forms.ModelForm):
         )
 
 
-
 class WorkoutPlanSetForm(forms.ModelForm):
     class Meta:
         model = WorkoutPlanSet
@@ -214,13 +244,62 @@ class WorkoutPlanSetForm(forms.ModelForm):
             self.fields["repetitions"].initial = None
 
 
-
 WorkoutPlanSetFormSet = inlineformset_factory(
     WorkoutPlanExercise,
     WorkoutPlanSet,
     form=WorkoutPlanSetForm,
-    extra=1,
+    extra=0,
     can_delete=True,
     min_num=1,
     validate_min=True,
 )
+
+
+class PlannedWorkoutForm(forms.ModelForm):
+    class Meta:
+        model = PlannedWorkout
+        fields = [
+            "workout_plan",
+            "date",
+            "time",
+            "location",
+            "notes",
+            "status",
+        ]
+
+        widgets = {
+            "workout_plan": forms.Select(attrs={
+                "class": "form-select"
+            }),
+            "date": forms.DateInput(attrs={
+                "class": "form-control",
+                "type": "date"
+            }),
+            "time": forms.TimeInput(attrs={
+                "class": "form-control",
+                "type": "time"
+            }),
+            "location": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Np. Siłownia, dom, park"
+            }),
+            "notes": forms.Textarea(attrs={
+                "class": "form-control",
+                "rows": 3,
+                "placeholder": "Dodatkowe informacje (opcjonalnie)"
+            }),
+            "status": forms.Select(attrs={
+                "class": "form-select"
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        user = kwargs.pop("user")
+        super().__init__(*args, **kwargs)
+
+        self.fields["workout_plan"].queryset = WorkoutPlan.objects.filter(
+            user=user
+        ).order_by("name")
+
+        if not self.instance.pk and not self.initial.get("date"):
+            self.initial["date"] = date.today()
