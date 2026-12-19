@@ -1,4 +1,3 @@
-
 {% extends "core/base.html" %}
 
 {% block title %}Edytuj serię | Gym Tracker{% endblock %}
@@ -9,11 +8,11 @@
     <div class="mb-4">
         <h1 class="fw-bold">Edytuj serię</h1>
 
-        <p class="text-secondary">
+        <p class="text-secondary mb-1">
             Trening: {{ workout.name }}
         </p>
 
-        <p class="text-secondary">
+        <p class="text-secondary mb-1">
             Ćwiczenie: {{ workout_exercise.exercise.name }}
         </p>
 
@@ -34,52 +33,160 @@
                     </div>
                 {% endif %}
 
-                <div class="mb-3">
-                    <label for="{{ form.repetitions.id_for_label }}"
-                           class="form-label fw-bold">
-                        Liczba powtórzeń
-                    </label>
+                {% if workout_exercise.exercise.measurement_type == "strength" %}
 
-                    {{ form.repetitions }}
+                    <h5 class="fw-bold mb-3">Dane serii siłowej</h5>
 
-                    {% for error in form.repetitions.errors %}
-                        <div class="text-danger small mt-1">
-                            {{ error }}
+                    <div class="mb-3">
+                        <label for="{{ form.repetitions.id_for_label }}"
+                               class="form-label fw-bold">
+                            Liczba powtórzeń
+                        </label>
+
+                        {{ form.repetitions }}
+
+                        {% for error in form.repetitions.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.weight.id_for_label }}"
+                               class="form-label fw-bold">
+                            Ciężar (kg)
+                        </label>
+
+                        {{ form.weight }}
+
+                        {% for error in form.weight.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="form-check mb-4">
+                        {{ form.no_additional_weight }}
+
+                        <label for="{{ form.no_additional_weight.id_for_label }}"
+                               class="form-check-label">
+                            Bez dodatkowego ciężaru
+                        </label>
+
+                        {% for error in form.no_additional_weight.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                {% elif workout_exercise.exercise.measurement_type == "time" %}
+
+                    <h5 class="fw-bold mb-3">Dane serii czasowej</h5>
+
+                    <div class="mb-3">
+                        <label for="{{ form.duration_seconds.id_for_label }}"
+                               class="form-label fw-bold">
+                            Czas (sekundy)
+                        </label>
+
+                        {{ form.duration_seconds }}
+
+                        {% for error in form.duration_seconds.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                {% elif workout_exercise.exercise.measurement_type == "cardio" %}
+
+                    <h5 class="fw-bold mb-3">Dane serii cardio</h5>
+
+                    <p class="text-secondary small">
+                        Uzupełnij parametry, które chcesz zapisać.
+                        Przynajmniej jeden parametr jest wymagany.
+                    </p>
+
+                    <div class="row">
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.duration_minutes.id_for_label }}"
+                                   class="form-label fw-bold">
+                                Czas (minuty)
+                            </label>
+
+                            {{ form.duration_minutes }}
+
+                            {% for error in form.duration_minutes.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
                         </div>
-                    {% endfor %}
-                </div>
 
-                <div class="mb-3">
-                    <label for="{{ form.weight.id_for_label }}"
-                           class="form-label fw-bold">
-                        Ciężar (kg)
-                    </label>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.distance_km.id_for_label }}"
+                                   class="form-label fw-bold">
+                                Dystans (km)
+                            </label>
 
-                    {{ form.weight }}
+                            {{ form.distance_km }}
 
-                    {% for error in form.weight.errors %}
-                        <div class="text-danger small mt-1">
-                            {{ error }}
+                            {% for error in form.distance_km.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
                         </div>
-                    {% endfor %}
-                </div>
 
-                <div class="form-check mb-4">
-                    {{ form.no_additional_weight }}
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.speed_kmh.id_for_label }}"
+                                   class="form-label fw-bold">
+                                Prędkość (km/h)
+                            </label>
 
-                    <label for="{{ form.no_additional_weight.id_for_label }}"
-                           class="form-check-label">
-                        Bez dodatkowego ciężaru
-                    </label>
+                            {{ form.speed_kmh }}
 
-                    {% for error in form.no_additional_weight.errors %}
-                        <div class="text-danger small mt-1">
-                            {{ error }}
+                            {% for error in form.speed_kmh.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
                         </div>
-                    {% endfor %}
-                </div>
 
-                <div class="d-flex gap-2">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.incline_percent.id_for_label }}"
+                                   class="form-label fw-bold">
+                                Nachylenie (%)
+                            </label>
+
+                            {{ form.incline_percent }}
+
+                            {% for error in form.incline_percent.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.equipment_level.id_for_label }}"
+                                   class="form-label fw-bold">
+                                Poziom urządzenia
+                            </label>
+
+                            {{ form.equipment_level }}
+
+                            {% for error in form.equipment_level.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.floors.id_for_label }}"
+                                   class="form-label fw-bold">
+                                Piętra
+                            </label>
+
+                            {{ form.floors }}
+
+                            {% for error in form.floors.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                    </div>
+
+                {% endif %}
+
+                <div class="d-flex gap-2 mt-3">
                     <button type="submit" class="btn btn-primary">
                         Zapisz zmiany
                     </button>

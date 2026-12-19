@@ -1,4 +1,3 @@
-
 {% extends "core/base.html" %}
 
 {% block content %}
@@ -19,7 +18,22 @@
                                     {{ field.label }}
                                 </label>
 
-                                {{ field }}
+                                {% if field.name == "category" %}
+                                    <div class="d-flex gap-2">
+                                        <div class="flex-grow-1">
+                                            {{ field }}
+                                        </div>
+
+                                        <button type="button"
+                                                class="btn btn-outline-primary text-nowrap"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#addCategoryModal">
+                                            + Dodaj kategorię
+                                        </button>
+                                    </div>
+                                {% else %}
+                                    {{ field }}
+                                {% endif %}
 
                                 {% if field.errors %}
                                     <div class="text-danger small">
@@ -42,7 +56,118 @@
                     </form>
                 </div>
             </div>
+
+            {% if category_form %}
+                {% if category_form.errors %}
+                    <div class="alert alert-danger mt-3">
+                        Nie udało się utworzyć kategorii.
+                    </div>
+                {% endif %}
+            {% endif %}
         </div>
     </div>
 </div>
+
+<!-- Okno tworzenia kategorii -->
+<div class="modal fade"
+     id="addCategoryModal"
+     tabindex="-1"
+     aria-labelledby="addCategoryModalLabel"
+     aria-hidden="true">
+
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <form method="post" action="{% url 'add_category' %}">
+                {% csrf_token %}
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addCategoryModalLabel">
+                        Dodaj własną kategorię
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Zamknij">
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    {% if category_form %}
+                        {{ category_form.non_field_errors }}
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="id_category_name" class="form-label">
+                            Nazwa kategorii
+                        </label>
+
+                        <input type="text"
+                               name="name"
+                               id="id_category_name"
+                               class="form-control"
+                               placeholder="Np. Trening funkcjonalny"
+                               maxlength="100"
+                               required
+                               value="{% if category_form %}{{ category_form.name.value|default:'' }}{% endif %}">
+
+                        {% if category_form.name.errors %}
+                            <div class="text-danger small">
+                                {{ category_form.name.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_category_description"
+                               class="form-label">
+                            Opis (opcjonalnie)
+                        </label>
+
+                        <textarea name="description"
+                                  id="id_category_description"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Opis kategorii...">{% if category_form %}{{ category_form.description.value|default:'' }}{% endif %}</textarea>
+
+                        {% if category_form.description.errors %}
+                            <div class="text-danger small">
+                                {{ category_form.description.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-text">
+                        Ta kategoria będzie widoczna tylko dla Ciebie.
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Anuluj
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        Zapisz kategorię
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+{% if category_form.errors %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const modalElement = document.getElementById("addCategoryModal");
+        const modal = new bootstrap.Modal(modalElement);
+        modal.show();
+    });
+</script>
+{% endif %}
+
 {% endblock %}

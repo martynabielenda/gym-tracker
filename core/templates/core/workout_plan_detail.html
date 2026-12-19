@@ -1,14 +1,13 @@
-
 {% extends "core/base.html" %}
 {% load static %}
 
 {% block title %}{{ plan.name }} | Gym Tracker{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
+<div class="container mt-5 mb-5">
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-        <h2>{{ plan.name }}</h2>
+        <h2 class="fw-bold">{{ plan.name }}</h2>
 
         <div class="d-flex flex-wrap gap-2">
             <a href="{% url 'edit_workout_plan' plan.id %}" class="btn btn-warning">
@@ -40,48 +39,73 @@
         </div>
 
         <div class="card-body">
-            {% if plan.plan_exercises.all %}
-                {% for item in plan.plan_exercises.all %}
-                    <div class="border rounded p-3 mb-3">
+            {% for item in plan.plan_exercises.all %}
+                <div class="border rounded p-3 mb-3">
 
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="mb-0">{{ item.exercise.name }}</h5>
-
-                            <div>
-                                <a href="{% url 'edit_workout_plan_exercise' plan.id item.id %}"
-                                   class="btn btn-sm btn-warning">
-                                    Edytuj
-                                </a>
-
-                                <form method="post"
-                                      action="{% url 'delete_workout_plan_exercise' plan.id item.id %}"
-                                      class="d-inline">
-                                    {% csrf_token %}
-                                    <button type="submit"
-                                            class="btn btn-sm btn-danger"
-                                            onclick="return confirm('Usunąć ćwiczenie z planu?');">
-                                        Usuń
-                                    </button>
-                                </form>
-                            </div>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                        <div>
+                            <h5 class="mb-1">{{ item.exercise.name }}</h5>
+                            <small class="text-muted">
+                                {% if item.exercise.measurement_type == "strength" %}
+                                    Ćwiczenie siłowe
+                                {% elif item.exercise.measurement_type == "time" %}
+                                    Ćwiczenie czasowe
+                                {% elif item.exercise.measurement_type == "cardio" %}
+                                    Ćwiczenie cardio
+                                {% endif %}
+                            </small>
                         </div>
 
-                        {% if item.plan_sets.all %}
-                            <div class="table-responsive">
-                                <table class="table table-sm table-striped align-middle">
-                                    <thead>
-                                        <tr>
-                                            <th>Seria</th>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'edit_workout_plan_exercise' plan.id item.id %}"
+                               class="btn btn-sm btn-warning">
+                                Edytuj
+                            </a>
+
+                            <form method="post"
+                                  action="{% url 'delete_workout_plan_exercise' plan.id item.id %}"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Usunąć ćwiczenie z planu?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    Usuń
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    {% if item.plan_sets.all %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-striped align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Seria</th>
+
+                                        {% if item.exercise.measurement_type == "strength" %}
                                             <th>Powtórzenia</th>
                                             <th>Sugerowany ciężar</th>
-                                        </tr>
-                                    </thead>
 
-                                    <tbody>
-                                        {% for set in item.plan_sets.all %}
-                                            <tr>
-                                                <td>{{ set.set_number }}</td>
-                                                <td>{{ set.repetitions }}</td>
+                                        {% elif item.exercise.measurement_type == "time" %}
+                                            <th>Czas</th>
+
+                                        {% elif item.exercise.measurement_type == "cardio" %}
+                                            <th>Czas (min)</th>
+                                            <th>Dystans (km)</th>
+                                            <th>Prędkość (km/h)</th>
+                                            <th>Nachylenie (%)</th>
+                                            <th>Poziom urządzenia</th>
+                                            <th>Piętra</th>
+                                        {% endif %}
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    {% for set in item.plan_sets.all %}
+                                        <tr>
+                                            <td>{{ set.set_number }}</td>
+
+                                            {% if item.exercise.measurement_type == "strength" %}
+                                                <td>{{ set.repetitions|default:"—" }}</td>
                                                 <td>
                                                     {% if set.suggested_weight != None %}
                                                         {{ set.suggested_weight }} kg
@@ -89,30 +113,47 @@
                                                         —
                                                     {% endif %}
                                                 </td>
-                                            </tr>
-                                        {% endfor %}
-                                    </tbody>
-                                </table>
-                            </div>
-                        {% else %}
-                            <p class="text-muted mb-0">
-                                Brak zdefiniowanych serii.
-                            </p>
-                        {% endif %}
 
-                        {% if item.notes %}
-                            <p class="mb-0 mt-2">
-                                <strong>Notatki:</strong> {{ item.notes }}
-                            </p>
-                        {% endif %}
+                                            {% elif item.exercise.measurement_type == "time" %}
+                                                <td>
+                                                    {% if set.duration_seconds != None %}
+                                                        {{ set.duration_seconds }} s
+                                                    {% else %}
+                                                        —
+                                                    {% endif %}
+                                                </td>
 
-                    </div>
-                {% endfor %}
-            {% else %}
+                                            {% elif item.exercise.measurement_type == "cardio" %}
+                                                <td>{{ set.duration_minutes|default:"—" }}</td>
+                                                <td>{{ set.distance_km|default:"—" }}</td>
+                                                <td>{{ set.speed_kmh|default:"—" }}</td>
+                                                <td>{{ set.incline_percent|default:"—" }}</td>
+                                                <td>{{ set.equipment_level|default:"—" }}</td>
+                                                <td>{{ set.floors|default:"—" }}</td>
+                                            {% endif %}
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted mb-0">
+                            Brak zdefiniowanych serii.
+                        </p>
+                    {% endif %}
+
+                    {% if item.notes %}
+                        <p class="mb-0 mt-2">
+                            <strong>Notatki:</strong> {{ item.notes }}
+                        </p>
+                    {% endif %}
+
+                </div>
+            {% empty %}
                 <p class="text-muted mb-0">
                     Plan nie zawiera jeszcze żadnych ćwiczeń.
                 </p>
-            {% endif %}
+            {% endfor %}
         </div>
     </div>
 
@@ -162,17 +203,14 @@
                 {% for field in exercise_form %}
                     {% if field.name != "exercise" %}
                         <div class="mb-3">
-                            <label for="{{ field.id_for_label }}"
-                                   class="form-label">
+                            <label for="{{ field.id_for_label }}" class="form-label">
                                 {{ field.label }}
                             </label>
 
                             {{ field }}
 
                             {% for error in field.errors %}
-                                <div class="text-danger small">
-                                    {{ error }}
-                                </div>
+                                <div class="text-danger small">{{ error }}</div>
                             {% endfor %}
                         </div>
                     {% endif %}
@@ -180,7 +218,10 @@
 
                 <hr>
 
-                <h5 class="mb-3">Serie ćwiczenia</h5>
+                <h5 class="mb-2">Serie ćwiczenia</h5>
+                <p class="text-secondary small">
+                    Wybierz ćwiczenie, aby wyświetlić odpowiednie pola dla jego typu pomiaru.
+                </p>
 
                 {{ set_formset.management_form }}
 
@@ -201,7 +242,9 @@
 
                             {% for field in set_form.visible_fields %}
                                 {% if field.name != "DELETE" %}
-                                    <div class="mb-3">
+                                    <div class="mb-3"
+                                         data-set-field="{{ field.name }}"
+                                         hidden>
                                         <label for="{{ field.id_for_label }}"
                                                class="form-label">
                                             {{ field.label }}
@@ -241,7 +284,9 @@
 
                         {% for field in set_formset.empty_form.visible_fields %}
                             {% if field.name != "DELETE" %}
-                                <div class="mb-3">
+                                <div class="mb-3"
+                                     data-set-field="{{ field.name }}"
+                                     hidden>
                                     <label for="{{ field.id_for_label }}"
                                            class="form-label">
                                         {{ field.label }}
@@ -285,7 +330,8 @@
 <template id="plan-exercise-options">
     {% for exercise in available_exercises %}
         <option value="{{ exercise.id }}"
-                data-category="{{ exercise.category_id }}">
+                data-category="{{ exercise.category_id }}"
+                data-measurement-type="{{ exercise.measurement_type }}">
             {{ exercise.name }}
         </option>
     {% endfor %}
@@ -313,16 +359,20 @@ document.addEventListener("DOMContentLoaded", function () {
         );
 
         container.insertAdjacentHTML("beforeend", newFormHtml);
-
         totalForms.value = formIndex + 1;
 
         const forms = container.querySelectorAll(".set-form");
         const lastForm = forms[forms.length - 1];
-
         const heading = lastForm.querySelector("h6");
 
         if (heading) {
             heading.textContent = "Seria " + forms.length;
+        }
+
+        const exerciseSelect = document.getElementById("id_exercise");
+
+        if (exerciseSelect) {
+            exerciseSelect.dispatchEvent(new Event("change"));
         }
     });
 });

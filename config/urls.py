@@ -125,6 +125,11 @@ urlpatterns = [
     path("exercises/", views.exercise_list, name="exercise_list"),
     path("exercises/add/", views.add_exercise, name="add_exercise"),
     path(
+        "exercises/categories/add/",
+        views.add_category,
+        name="add_category"
+    ),
+    path(
         "exercises/<int:exercise_id>/edit/",
         views.edit_exercise,
         name="edit_exercise"
